@@ -65,11 +65,12 @@ kbd{
 body:not(.is-empty) .bar{border-color:var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
 .brand svg{width:28px;height:28px}
+.center{display:flex;align-items:center;gap:10px}
 .progress{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .progress .track{width:220px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
 .progress .fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s var(--ease)}
 .actions{display:flex;justify-content:flex-end;gap:4px}
-body.is-empty .progress,body.is-empty .actions{visibility:hidden}
+body.is-empty .center,body.is-empty .actions{visibility:hidden}
 
 /* ---------- empty state ---------- */
 #empty{display:none;place-items:center;padding:24px}
@@ -80,6 +81,14 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .hero p{margin:0;color:var(--muted)}
 .hero .row{display:flex;gap:10px;margin-top:14px}
 .hero .drop-hint{font-size:12px;color:var(--muted);margin-top:4px}
+.setup{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);min-width:340px}
+.fchip{height:32px;padding:0 10px 0 6px;border-radius:9px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-2);transition:border-color .15s,color .15s}
+.fchip:hover{border-color:var(--accent);color:var(--ink)}
+.fchip .i{width:13px;height:13px;color:var(--muted);margin-left:2px;opacity:0;transition:opacity .15s}
+.fchip:hover .i{opacity:1}
+.fchip.add{padding:0;width:32px;justify-content:center;border-style:dashed;color:var(--muted)}
+.fchip.add .i{opacity:1;width:16px;height:16px;margin:0}
+.fchip.add:hover{color:var(--accent)}
 .art{position:relative;width:340px;height:220px}
 .art .card{
   position:absolute;left:50%;top:6px;width:96px;height:72px;margin-left:-48px;border-radius:10px;background:#fff;
@@ -169,6 +178,9 @@ body[data-view=grid] #grid{display:block}
 .tile .vid.motion .i{fill:none;stroke:#fff;stroke-width:2.2;width:14px;height:14px}
 .tile .ficon{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 .tile.leaving{opacity:.35}
+.tile img.rot3{transform:rotate(180deg)}
+.tile img.rot6{transform:rotate(90deg)}
+.tile img.rot8{transform:rotate(-90deg)}
 .tile.pop .tb{animation:pop .3s var(--ease)}
 .grid-empty{padding:60px 0;text-align:center;color:var(--muted)}
 
@@ -301,12 +313,14 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#32a852"/><rect x="23" y="19" width="18" height="26" rx="3" fill="#fff"/><path d="M25 41l4.5-6 3 3.5 2.5-3 4 5.5z" fill="#32a852"/><circle cx="35.5" cy="25" r="2" fill="#32a852"/><g fill="#fff"><g transform="translate(22.2 42.4) rotate(180) scale(.85)"><rect x="1.5" y="10" width="4.5" height="11.5" rx="1.2"/><path d="M8 10.5L11.5 3.2c1.1-.6 2.9 0 2.7 2L13.6 9h5.6c1.4 0 2.4 1.3 2 2.6l-2 7.8c-.3 1-1.2 1.6-2.2 1.6H8z"/></g><g transform="translate(41.8 21.6) scale(.85)"><rect x="1.5" y="10" width="4.5" height="11.5" rx="1.2"/><path d="M8 10.5L11.5 3.2c1.1-.6 2.9 0 2.7 2L13.6 9h5.6c1.4 0 2.4 1.3 2 2.6l-2 7.8c-.3 1-1.2 1.6-2.2 1.6H8z"/></g></g></svg>
     Photosorter
   </div>
-  <div class="progress" data-tip="Sorted">
-    <div class="track"><div class="fill" id="progFill"></div></div>
-    <span id="progText">0 / 0</span>
+  <div class="center">
+    <button class="icon-btn" id="viewBtn" data-tip="Grid"></button>
+    <div class="progress" data-tip="Sorted">
+      <div class="track"><div class="fill" id="progFill"></div></div>
+      <span id="progText">0 / 0</span>
+    </div>
   </div>
   <div class="actions">
-    <button class="icon-btn" id="viewBtn" data-tip="Grid"></button>
     <button class="icon-btn" id="exportBtn" data-tip="Export"></button>
     <button class="icon-btn" popovertarget="moreMenu" id="moreBtn" data-tip="More"></button>
   </div>
@@ -317,11 +331,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     <div class="hero">
       <div class="art" aria-hidden="true">
         <div class="card"><div class="ph"></div></div>
-        <div class="folders">
-          <div class="fold"><div class="box"><kbd>G</kbd></div>good</div>
-          <div class="fold"><div class="box"><kbd>B</kbd></div>bad</div>
-          <div class="fold"><div class="box"><kbd>O</kbd></div>other</div>
-        </div>
+        <div class="folders" id="artFolders"></div>
       </div>
       <h1>Sort photos into folders</h1>
       <p>One keypress per photo. Everything stays on your computer.</p>
@@ -330,6 +340,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
         <button class="btn btn-ghost" data-pick="folder"><span data-icon="folder"></span>Choose folder</button>
       </div>
       <div class="drop-hint">or drop them anywhere</div>
+      <div class="setup" id="setup"></div>
     </div>
   </section>
 
@@ -486,28 +497,34 @@ const isMedia = f => /^(image|video)\//.test(f.type) || MEDIA_RE.test(f.name);
 const isWin = /Win/.test(navigator.platform || navigator.userAgent);
 const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
 
-// ---------- IndexedDB (file blobs) ----------
+// ---------- IndexedDB (file blobs + cached thumbnails) ----------
 let dbp;
 function idb() {
   return dbp ||= new Promise((res, rej) => {
-    const r = indexedDB.open('photosorter', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files', {keyPath: 'id'});
+    const r = indexedDB.open('photosorter', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', {keyPath: 'id'});
+      if (!d.objectStoreNames.contains('thumbs')) d.createObjectStore('thumbs', {keyPath: 'id'});
+    };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
 }
-async function tx(mode, fn) {
+async function tx(mode, fn, store = 'files') {
   const d = await idb();
   return new Promise((res, rej) => {
-    const t = d.transaction('files', mode);
-    const req = fn(t.objectStore('files'));
+    const t = d.transaction(store, mode);
+    const req = fn(t.objectStore(store));
     t.oncomplete = () => res(req && 'result' in req ? req.result : undefined);
     t.onerror = t.onabort = () => rej(t.error);
   });
 }
 const idbAll = () => tx('readonly', s => s.getAll());
 const idbPut = recs => tx('readwrite', s => { recs.forEach(r => s.put(r)); });
-const idbClear = () => tx('readwrite', s => s.clear());
+const idbClear = () => Promise.all([tx('readwrite', s => s.clear()), tx('readwrite', s => s.clear(), 'thumbs')]);
+const thumbGet = id => tx('readonly', s => s.get(id), 'thumbs');
+const thumbPut = rec => tx('readwrite', s => { s.put(rec); }, 'thumbs');
 
 // ---------- state ----------
 const LS = 'photosorter:v1';
@@ -518,11 +535,22 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, muted: true,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
+delete S.muted;   // old setting (videos used to start muted)
+
+// Sort memory: survives "Start over", so re-adding the exact same files can restore their folders.
+const MEM = 'photosorter:memory';
+const sigOf = m => `${m.name}|${m.size}|${m.lm}`;
+const loadMem = () => { try { return JSON.parse(localStorage.getItem(MEM) || '{}'); } catch { return {}; } };
+function remember() {
+  const mem = loadMem();
+  for (const id of S.order) { const f = folderOf(id); if (f) mem[sigOf(S.meta[id])] = f.name; }
+  try { localStorage.setItem(MEM, JSON.stringify(mem)); } catch (e) { console.warn(e); }
+}
 const blobs = new Map();   // id -> Blob (from IndexedDB)
 const urls = new Map();    // id -> object URL
 let saveT;
@@ -586,6 +614,27 @@ async function addFiles(list, root) {
   save(); render();
   if (done) toast(`Added ${done}${skipped ? ` · ${skipped} skipped` : ''}`);
   navigator.storage?.persist?.();
+  await offerRestore(S.order.slice(firstNew));
+}
+
+// Same exact files (name + size + modified time) were sorted before a "Start over": offer to put them back.
+async function offerRestore(ids) {
+  const mem = loadMem();
+  const hits = ids.filter(id => !S.assign[id] && mem[sigOf(S.meta[id])]);
+  if (!hits.length) return;
+  const n = hits.length;
+  if (!await confirmBox('Restore previous sorting?', `${n} of these file${n > 1 ? 's were' : ' was'} sorted before.`, 'Restore')) return;
+  for (const id of hits) {
+    const name = mem[sigOf(S.meta[id])];
+    let f = S.folders.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!f) { f = {id: uid(), name, key: freeKey(name, null)}; S.folders.push(f); }
+    S.assign[id] = f.id;
+  }
+  const next = S.order.findIndex(id => !folderOf(id));
+  S.index = next < 0 ? S.order.length : next;
+  $('#stage').dataset.key = '';
+  save(); render();
+  toast(`Restored ${n}`);
 }
 
 function fromInput(input) {
@@ -679,9 +728,22 @@ function render() {
   document.body.dataset.view = S.view;
   if (S.index > S.order.length) S.index = S.order.length;
   renderChrome();
-  if (!has) return;
+  if (!has) return renderStart();
   if (S.view === 'grid') renderGrid(); else renderStage();
 }
+
+// start screen: the illustration shows your first three folders; the chips below edit folders & hotkeys
+function renderStart() {
+  $('#artFolders').innerHTML = S.folders.slice(0, 3).map(f =>
+    `<div class="fold"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}</div>${esc(f.name)}</div>`).join('');
+  $('#setup').innerHTML = S.folders.map(f =>
+    `<button class="fchip" data-edit="${esc(f.id)}" data-tip="Edit"><kbd>${esc(f.key || '·')}</kbd>${esc(f.name)}${ic('pencil')}</button>`).join('') +
+    `<button class="fchip add" data-add data-tip="New folder">${ic('plus')}</button>`;
+}
+$('#setup').addEventListener('click', e => {
+  const b = e.target.closest('.fchip'); if (!b) return;
+  openFolder(b.dataset.edit || null);
+});
 
 function renderChrome() {
   const {c, sorted} = counts(), total = S.order.length;
@@ -730,8 +792,9 @@ function mediaEl(id) {
   const fail = el => { el.dataset.err = 1; if (el.isConnected) el.replaceWith(noPreview(m)); };
   if (isVideo(m)) {
     const v = document.createElement('video');
-    Object.assign(v, {src: url(id), controls: true, loop: true, muted: S.muted, playsInline: true, preload: 'auto'});
-    v.onvolumechange = () => { if (v.isConnected) { S.muted = v.muted; save(); } };
+    Object.assign(v, {src: url(id), controls: true, loop: true, muted: true, playsInline: true, preload: 'auto'});
+    // remember the user's own mute/unmute choice, but not the forced mutes below
+    v.onvolumechange = () => { if (v._forced) { v._forced = false; return; } if (v.isConnected) { S.videoMuted = v.muted; save(); } };
     v.onerror = () => fail(v);
     return v;
   }
@@ -777,7 +840,7 @@ function renderStage() {
     const el = id ? takeMedia(id) : endCard();
     if (id) el.dataset.id = id;
     stage.replaceChildren(el);
-    if (el.tagName === 'VIDEO') { el.muted = S.muted; el.currentTime = 0; el.play().catch(() => {}); }
+    if (el.tagName === 'VIDEO') playStageVideo(el, el !== out);   // same item (back from grid): resume, don't restart
     preloadAround();
   }
   $('#prevBtn').disabled = S.index <= 0;
@@ -789,6 +852,21 @@ function renderStage() {
     cap.querySelector('.name').textContent = m.path;
     cap.querySelector('.meta').textContent = `${S.index + 1} / ${S.order.length} · ${fmtSize(m.size)}`;
   }
+}
+
+// Videos play with sound by default. Chrome blocks sound before the first click/keypress on the page:
+// then start muted and switch the sound on at the first interaction.
+function playStageVideo(v, restart) {
+  if (S.view !== 'viewer' || !v.isConnected) return;
+  if (restart) v.currentTime = 0;
+  if (v.muted !== S.videoMuted) { v._forced = true; v.muted = S.videoMuted; }
+  v.play().catch(() => {
+    if (v.muted) return;
+    v._forced = true; v.muted = true; v.play().catch(() => {});
+    const unmute = () => { if (v.isConnected && S.view === 'viewer' && v.muted && !S.videoMuted) { v._forced = true; v.muted = false; } };
+    addEventListener('pointerdown', unmute, {once: true, capture: true});
+    addEventListener('keydown', unmute, {once: true, capture: true});
+  });
 }
 
 function endCard() {
@@ -822,6 +900,7 @@ $('#nextBtn').onclick = () => go(S.index + 1, 'next');
 let hoverId = null, io;
 function setView(v) {
   S.view = v; save();
+  if (v === 'grid') $('#stage video')?.pause();   // no sound from the hidden viewer while the grid is open
   if (v === 'viewer') { $('#stage').dataset.key = ''; }
   render();
   if (v === 'grid') requestAnimationFrame(() => document.querySelector('.tile.cur')?.scrollIntoView({block: 'center'}));
@@ -910,6 +989,7 @@ function stopTile(t) {
 }
 
 // Motion photos: Google/Samsung JPEG/HEIC with an embedded MP4, or an Apple Live Photo pair (IMG_1.JPG + IMG_1.MOV).
+// Detection only reads a few small byte ranges (never the whole file), and only runs after the thumbnails are done.
 const stem = p => p.replace(/\.[^./]+$/, '').toLowerCase();
 let pairIndex = null;
 function livePair(id) {
@@ -917,27 +997,47 @@ function livePair(id) {
   return pairIndex.get(stem(S.meta[id].path));
 }
 const latin1 = buf => new TextDecoder('latin1').decode(buf);   // 1 char per byte, so offsets stay valid
-const isMp4At = async (b, off) => latin1(await b.slice(off + 4, off + 8).arrayBuffer()) === 'ftyp';
+const readStr = async (b, from, to) => latin1(await b.slice(from, to).arrayBuffer());
+const isMp4At = async (b, off) => off >= 0 && await readStr(b, off + 4, off + 8) === 'ftyp';
+async function samsungMotion(b) {
+  // Samsung "SEF" trailer: ... [SEFH dir][u32 dir size]["SEFT"]; dir entries point back to named blocks
+  if (b.size < 64 || await readStr(b, b.size - 4, b.size) !== 'SEFT') return null;
+  const dirSize = new DataView(await b.slice(b.size - 8, b.size - 4).arrayBuffer()).getUint32(0, true);
+  const sefh = b.size - 8 - dirSize;
+  if (sefh < 0 || dirSize > 1e6) return null;
+  const dir = new DataView(await b.slice(sefh, b.size - 8).arrayBuffer());
+  if (latin1(dir.buffer.slice(0, 4)) !== 'SEFH') return null;
+  const count = Math.min(dir.getUint32(8, true), 200);
+  for (let i = 0; i < count; i++) {
+    const e = 12 + i * 12; if (e + 12 > dir.byteLength) break;
+    const start = sefh - dir.getUint32(e + 4, true), len = dir.getUint32(e + 8, true);
+    if (start < 0) continue;
+    const hdr = new DataView(await b.slice(start, start + 8).arrayBuffer());
+    const nameLen = hdr.getUint32(4, true); if (nameLen > 64) continue;
+    if (await readStr(b, start + 8, start + 8 + nameLen) !== 'MotionPhoto_Data') continue;
+    const v0 = start + 8 + nameLen;
+    if (await isMp4At(b, v0)) return b.slice(v0, start + len, 'video/mp4');
+  }
+  return null;
+}
 function motionOf(id) {
   if (motion.has(id)) return motion.get(id);
   const p = (async () => {
     const m = S.meta[id], b = blobs.get(id);
     if (!b || isVideo(m)) return null;
     const pair = livePair(id); if (pair && blobs.has(pair)) return blobs.get(pair);
-    const head = latin1(await b.slice(0, 262144).arrayBuffer());
-    // 1) XMP: GCamera:MicroVideoOffset (old) or Container:Item Semantic="MotionPhoto" Length (new) = bytes from the end
+    const head = await readStr(b, 0, 65536);
+    // Google XMP: MicroVideoOffset (old) or Container:Item Semantic="MotionPhoto" Length (new), counted from the end
     let len = +((/MicroVideoOffset\s*=\s*"(\d+)"/.exec(head) || /MicroVideoOffset>(\d+)</.exec(head) || [])[1] || 0);
     if (!len) for (const it of head.match(/<Container:Item\b[^>]*>/g) || [])
       if (/Semantic\s*=\s*"MotionPhoto"/.test(it)) len = +((/Length\s*=\s*"(\d+)"/.exec(it) || [])[1] || 0);
     if (len > 0 && len < b.size && await isMp4At(b, b.size - len)) return b.slice(b.size - len, b.size, 'video/mp4');
-    // 2) Samsung trailer ("MotionPhoto_Data" marker) or a motion flag without a usable offset: scan for the MP4
-    const tail = latin1(await b.slice(Math.max(0, b.size - 4096)).arrayBuffer());
-    if (!(/MotionPhoto|MicroVideo/.test(head) || tail.includes('SEFT')) || b.size > 80e6) return null;
+    const sam = await samsungMotion(b); if (sam) return sam;
+    // last resort, only when the photo explicitly says it is a motion photo (="1") but gave no usable offset
+    if (!/(MotionPhoto|MicroVideo)\s*=\s*"1"|(MotionPhoto|MicroVideo)>1</.test(head) || b.size > 60e6) return null;
     const CH = 4 << 20;
     for (let off = 0; off < b.size; off += CH - 32) {
-      const s = latin1(await b.slice(off, off + CH).arrayBuffer());
-      const sam = s.indexOf('MotionPhoto_Data');
-      if (sam >= 0 && await isMp4At(b, off + sam + 16)) return b.slice(off + sam + 16, b.size, 'video/mp4');
+      const s = await readStr(b, off, off + CH);
       const re = /ftyp(mp4|isom|mp42|qt  |avc1|iso\d)/g; let r;
       while ((r = re.exec(s))) { const at = off + r.index - 4; if (at > 1024 && await isMp4At(b, at)) return b.slice(at, b.size, 'video/mp4'); }
     }
@@ -946,41 +1046,94 @@ function motionOf(id) {
   motion.set(id, p); return p;
 }
 
-// thumbnails: downscaled once, cached as small JPEG object URLs
+// ---------- thumbnails ----------
+// 1) instant: the small preview phones/cameras embed in the JPEG's EXIF data (no decoding of the big photo)
+// 2) sharp: downscaled once (createImageBitmap), cached in memory and in IndexedDB so a reload is instant
 const thumbs = new Map(); const tq = []; let tActive = 0;
+const TQ_MAX = Math.max(4, Math.min(8, navigator.hardwareConcurrency || 4));
+const fileIcon = () => Object.assign(document.createElement('span'), {className: 'ficon', innerHTML: ic('file')});
 function fillTile(t) {
   const id = t.dataset.id, m = S.meta[id];
-  if (!blobs.has(id)) { t.insertAdjacentHTML('afterbegin', `<span class="ficon">${ic('file')}</span>`); return; }
+  if (!blobs.has(id)) { t.prepend(fileIcon()); return; }
   if (isVideo(m)) {
     const v = document.createElement('video');
     Object.assign(v, {muted: true, preload: 'metadata', src: url(id) + '#t=0.5'});
-    v.onerror = () => v.replaceWith(Object.assign(document.createElement('span'), {className: 'ficon', innerHTML: ic('file')}));
+    v.onerror = () => v.replaceWith(fileIcon());
     t.prepend(v); return;
   }
-  tq.push([id, u => {
-    const img = new Image(); img.decoding = 'async'; img.alt = ''; img.src = u || url(id);
-    img.onerror = () => img.replaceWith(Object.assign(document.createElement('span'), {className: 'ficon', innerHTML: ic('file')}));
-    t.prepend(img);
-    motionOf(id).then(v => { if (v && !t.querySelector('.vid')) t.insertAdjacentHTML('beforeend', `<span class="vid motion">${ic('live')}</span>`); });
-  }]);
+  let img = null, sharp = false;
+  const show = (u, cls = '') => {
+    if (!img) { img = new Image(); img.decoding = 'async'; img.alt = ''; img.onerror = () => { if (sharp) img.replaceWith(fileIcon()); }; t.prepend(img); }
+    img.className = cls; img.src = u;
+  };
+  const done = u => { sharp = true; show(u || url(id)); queueMotion(t); };
+  if (thumbs.has(id)) return done(thumbs.get(id));
+  exifThumb(id).then(p => { if (p && !sharp) show(p.url, 'rot' + p.rot); });
+  tq.push([id, done]);
   pumpThumbs();
 }
 function pumpThumbs() {
-  while (tActive < 4 && tq.length) {
+  while (tActive < TQ_MAX && tq.length) {
     const [id, cb] = tq.shift(); tActive++;
-    makeThumb(id).then(cb).finally(() => { tActive--; pumpThumbs(); });
+    makeThumb(id).then(cb).finally(() => { tActive--; pumpThumbs(); pumpMotion(); });
   }
 }
 async function makeThumb(id) {
   if (thumbs.has(id)) return thumbs.get(id);
   let u = null;
   try {
-    const bmp = await createImageBitmap(blobs.get(id), {resizeWidth: 360, resizeQuality: 'medium'});
-    const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
-    cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0); bmp.close();
-    u = URL.createObjectURL(await cv.convertToBlob({type: 'image/jpeg', quality: .8}));
+    const cached = await thumbGet(id).catch(() => null);
+    if (cached?.blob) u = URL.createObjectURL(cached.blob);
+    else {
+      const bmp = await createImageBitmap(blobs.get(id), {resizeWidth: 360, resizeQuality: 'medium'});
+      const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0); bmp.close();
+      const blob = await cv.convertToBlob({type: 'image/jpeg', quality: .8});
+      thumbPut({id, blob}).catch(() => {});
+      u = URL.createObjectURL(blob);
+    }
   } catch {}
   thumbs.set(id, u); return u;
+}
+async function exifThumb(id) {
+  try {
+    const b = blobs.get(id), dv = new DataView(await b.slice(0, 131072).arrayBuffer());
+    if (dv.getUint16(0) !== 0xFFD8) return null;
+    for (let o = 2; o + 10 < dv.byteLength;) {
+      const marker = dv.getUint16(o), len = dv.getUint16(o + 2);
+      if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) return null;
+      if (marker === 0xFFE1 && dv.getUint32(o + 4) === 0x45786966) {   // "Exif"
+        const tiff = o + 10, le = dv.getUint16(tiff) === 0x4949;
+        const u16 = x => dv.getUint16(x, le), u32 = x => dv.getUint32(x, le);
+        const ifd0 = tiff + u32(tiff + 4), n0 = u16(ifd0);
+        let rot = 1, off = 0, ln = 0;
+        for (let i = 0; i < n0; i++) if (u16(ifd0 + 2 + i * 12) === 0x0112) rot = u16(ifd0 + 2 + i * 12 + 8);
+        const next = u32(ifd0 + 2 + n0 * 12); if (!next) return null;
+        const ifd1 = tiff + next, n1 = u16(ifd1);
+        for (let i = 0; i < n1; i++) {
+          const e = ifd1 + 2 + i * 12, tag = u16(e);
+          if (tag === 0x0201) off = u32(e + 8); else if (tag === 0x0202) ln = u32(e + 8);
+        }
+        if (!off || !ln) return null;
+        return {url: URL.createObjectURL(b.slice(tiff + off, tiff + off + ln, 'image/jpeg')), rot};
+      }
+      o += 2 + len;
+    }
+  } catch {}
+  return null;
+}
+
+// motion-photo badges: detected in the background, only once no thumbnails are waiting
+const mq = []; let mActive = 0;
+function queueMotion(t) { mq.push(t); pumpMotion(); }
+function pumpMotion() {
+  if (tq.length) return;
+  while (mActive < 2 && mq.length) {
+    const t = mq.shift(); if (!t.isConnected) continue;
+    mActive++;
+    motionOf(t.dataset.id).then(v => { if (v && !t.querySelector('.vid')) t.insertAdjacentHTML('beforeend', `<span class="vid motion">${ic('live')}</span>`); })
+      .finally(() => { mActive--; pumpMotion(); });
+  }
 }
 
 // ---------- folders ----------
@@ -1008,8 +1161,8 @@ function openFolder(id) {
   $('#folderDlg').showModal();
   $('#folderName').select();
 }
-function freeKey(name) {
-  const used = new Set(S.folders.filter(f => f.id !== editing).map(f => f.key));
+function freeKey(name, except = editing) {
+  const used = new Set(S.folders.filter(f => f.id !== except).map(f => f.key));
   for (const ch of (name.toLowerCase() + 'abcdefghijklmnopqrstuvwxyz123456789')) if (/[a-z0-9]/.test(ch) && !used.has(ch)) return ch;
   return '';
 }
@@ -1070,8 +1223,9 @@ $('#helpMenu').onclick = () => { $('#moreMenu').hidePopover(); openHelp(); };
 $('#resetMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
   if (!await confirmBox('Start over?', 'Removes all photos and sorting from this browser. Your original files are not touched.', 'Start over')) return;
+  remember();
   await idbClear().catch(() => {});
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear(); motion.clear();
   const keepFolders = S.folders, keepScript = S.script;
   S = freshState(); S.folders = keepFolders; S.script = keepScript;
   $('#stage').dataset.key = '';
@@ -1274,40 +1428,47 @@ function downloadBlob(blob, name) {
 
 // ---------- export: ZIP (store, UTF-8 names, Zip64 when needed) ----------
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-async function crc32(blob, onBytes) {
-  let c = 0xFFFFFFFF; const r = blob.stream().getReader();
-  for (;;) {
-    const {done, value} = await r.read(); if (done) break;
-    for (let i = 0; i < value.length; i++) c = CRC_T[(c ^ value[i]) & 255] ^ (c >>> 8);
-    onBytes(value.length);
-  }
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
 const u64 = (dv, o, v) => { dv.setUint32(o, v % 4294967296, true); dv.setUint32(o + 4, Math.floor(v / 4294967296), true); };
 function dosTime(ms) {
   const d = new Date(ms || Date.now()), y = Math.max(1980, d.getFullYear());
   return {time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()};
 }
-async function buildZip(entries, onProgress) {
-  const enc = new TextEncoder(), M = 0xFFFFFFFF, parts = [], cd = [];
+// Single pass: every file is streamed once. Its CRC is computed while it streams and written after the data
+// (data descriptor, flag bit 3), so nothing has to be read twice.
+// sink.write(part) receives ArrayBuffers/Uint8Arrays; with sink.keepBlobs the file Blob itself is passed (no copy in memory).
+async function writeZip(entries, sink, onProgress) {
+  const enc = new TextEncoder(), M = 0xFFFFFFFF, cd = [];
   const total = entries.reduce((a, e) => a + e.blob.size, 0) || 1;
-  let off = 0, read = 0;
+  let off = 0, done = 0;
   for (const e of entries) {
     const name = enc.encode(e.name), size = e.blob.size, big = size >= M, farOff = off >= M;
-    const crc = await crc32(e.blob, n => { read += n; onProgress(read / total); });
-    const {time, date} = dosTime(e.lm), ver = big || farOff ? 45 : 20;
+    const {time, date} = dosTime(e.lm), ver = big || farOff ? 45 : 20, flags = 0x0808;   // data descriptor + UTF-8
     const lx = big ? 20 : 0;
     const lh = new DataView(new ArrayBuffer(30 + name.length + lx));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, ver, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
-    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
-    lh.setUint32(18, big ? M : size, true); lh.setUint32(22, big ? M : size, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, ver, true); lh.setUint16(6, flags, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true);           // crc + sizes follow in the descriptor
+    if (big) { lh.setUint32(18, M, true); lh.setUint32(22, M, true); }
     lh.setUint16(26, name.length, true); lh.setUint16(28, lx, true);
     new Uint8Array(lh.buffer).set(name, 30);
-    if (big) { const o = 30 + name.length; lh.setUint16(o, 1, true); lh.setUint16(o + 2, 16, true); u64(lh, o + 4, size); u64(lh, o + 12, size); }
-    parts.push(lh.buffer, e.blob);
+    if (big) { const o = 30 + name.length; lh.setUint16(o, 1, true); lh.setUint16(o + 2, 16, true); }
+    await sink.write(lh.buffer);
+    let c = 0xFFFFFFFF;
+    const r = e.blob.stream().getReader();
+    for (;;) {
+      const {done: end, value} = await r.read(); if (end) break;
+      for (let i = 0; i < value.length; i++) c = CRC_T[(c ^ value[i]) & 255] ^ (c >>> 8);
+      if (!sink.keepBlobs) await sink.write(value);
+      done += value.length; onProgress(done / total);
+    }
+    if (sink.keepBlobs) await sink.write(e.blob);
+    const crc = (c ^ 0xFFFFFFFF) >>> 0;
+    const dd = new DataView(new ArrayBuffer(big ? 24 : 16));
+    dd.setUint32(0, 0x08074b50, true); dd.setUint32(4, crc, true);
+    if (big) { u64(dd, 8, size); u64(dd, 16, size); } else { dd.setUint32(8, size, true); dd.setUint32(12, size, true); }
+    await sink.write(dd.buffer);
     const cxLen = (big ? 16 : 0) + (farOff ? 8 : 0), cx = cxLen ? cxLen + 4 : 0;
     const ch = new DataView(new ArrayBuffer(46 + name.length + cx));
-    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, ver, true); ch.setUint16(6, ver, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, ver, true); ch.setUint16(6, ver, true); ch.setUint16(8, flags, true);
     ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
     ch.setUint32(20, big ? M : size, true); ch.setUint32(24, big ? M : size, true);
     ch.setUint16(28, name.length, true); ch.setUint16(30, cx, true);
@@ -1319,22 +1480,23 @@ async function buildZip(entries, onProgress) {
       if (farOff) u64(ch, o, off);
     }
     cd.push(ch.buffer);
-    off += 30 + name.length + lx + size;
+    off += lh.byteLength + size + dd.byteLength;
   }
   const cdSize = cd.reduce((a, b) => a + b.byteLength, 0), cdOff = off, n = entries.length;
-  const z64 = n >= 0xFFFF || cdOff >= M || cdSize >= M, tail = [];
+  for (const c of cd) await sink.write(c);
+  const z64 = n >= 0xFFFF || cdOff >= M || cdSize >= M;
   if (z64) {
     const z = new DataView(new ArrayBuffer(56));
     z.setUint32(0, 0x06064b50, true); u64(z, 4, 44); z.setUint16(12, 45, true); z.setUint16(14, 45, true);
     u64(z, 24, n); u64(z, 32, n); u64(z, 40, cdSize); u64(z, 48, cdOff);
     const l = new DataView(new ArrayBuffer(20));
     l.setUint32(0, 0x07064b50, true); u64(l, 8, cdOff + cdSize); l.setUint32(16, 1, true);
-    tail.push(z.buffer, l.buffer);
+    await sink.write(z.buffer); await sink.write(l.buffer);
   }
   const eo = new DataView(new ArrayBuffer(22));
   eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, Math.min(n, 0xFFFF), true); eo.setUint16(10, Math.min(n, 0xFFFF), true);
   eo.setUint32(12, z64 ? M : cdSize, true); eo.setUint32(16, z64 ? M : cdOff, true);
-  return new Blob([...parts, ...cd, ...tail, eo.buffer], {type: 'application/zip'});
+  await sink.write(eo.buffer);
 }
 let zipping = false;
 $('#zipBtn').onclick = async () => {
@@ -1346,16 +1508,34 @@ $('#zipBtn').onclick = async () => {
     catch (e) { if (e.name === 'AbortError') return; }
   }
   zipping = true; renderExport();
-  const bar = $('#zipBar'); bar.classList.add('show'); bar.firstElementChild.style.width = '0';
+  const bar = $('#zipBar'), fill = bar.firstElementChild; bar.classList.add('show'); fill.style.width = '0';
+  const entries = items.map(it => ({name: it.dst, blob: blobs.get(it.id), lm: it.lm})).filter(e => e.blob);
+  const totalSize = entries.reduce((a, e) => a + e.blob.size, 0);
+  let lastPct = -1;
+  const progress = f => {
+    const pct = Math.floor(f * 100); if (pct === lastPct) return; lastPct = pct;
+    fill.style.width = pct + '%';
+    $('#zipNote').textContent = `Saving… ${pct}%`;
+    toast(`Saving ZIP… ${pct}%`, {spin: true, ms: 0});
+  };
+  let w = null;
   try {
-    const zip = await buildZip(items.map(it => ({name: it.dst, blob: blobs.get(it.id), lm: it.lm})).filter(e => e.blob),
-                              p => { bar.firstElementChild.style.width = (p * 90) + '%'; });
-    if (handle) { const w = await handle.createWritable(); await zip.stream().pipeTo(w); }
-    else downloadBlob(zip, fname);
-    bar.firstElementChild.style.width = '100%';
-    toast('ZIP saved');
-  } catch (e) { console.error(e); toast('ZIP failed: ' + (e.message || e.name), {ms: 4000}); }
-  finally { zipping = false; renderExport(); setTimeout(() => bar.classList.remove('show'), 1200); }
+    if (handle) {
+      // writes straight into the chosen file (Chrome shows it as 0 KB until it is finished)
+      w = await handle.createWritable();
+      await writeZip(entries, {write: part => w.write(part)}, progress);
+      await w.close(); w = null;
+    } else {
+      const parts = [];
+      await writeZip(entries, {keepBlobs: true, write: part => { parts.push(part); }}, progress);
+      downloadBlob(new Blob(parts, {type: 'application/zip'}), fname);
+    }
+    fill.style.width = '100%';
+    toast(`ZIP saved · ${fmtSize(totalSize)}`, {ms: 3000});
+  } catch (e) {
+    console.error(e); await w?.abort?.().catch(() => {});
+    toast('ZIP failed: ' + (e.message || e.name), {ms: 5000});
+  } finally { zipping = false; renderExport(); setTimeout(() => bar.classList.remove('show'), 1200); }
 };
 
 // ---------- boot ----------
