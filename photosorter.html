@@ -76,45 +76,31 @@ body.is-empty .center,body.is-empty .actions{visibility:hidden}
 #empty{display:none;place-items:center;padding:24px}
 body.is-empty #empty{display:grid}
 body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!important}
-.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:520px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:760px}
+.hero>p{max-width:520px}
 .hero h1{margin:18px 0 0;font-size:28px;letter-spacing:-.02em}
 .hero p{margin:0;color:var(--muted)}
 .hero .row{display:flex;gap:10px;margin-top:14px}
 .hero .drop-hint{font-size:12px;color:var(--muted);margin-top:4px}
-.setup{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);min-width:340px}
-.fchip{height:32px;padding:0 10px 0 6px;border-radius:9px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-2);transition:border-color .15s,color .15s}
-.fchip:hover{border-color:var(--accent);color:var(--ink)}
-.fchip .i{width:13px;height:13px;color:var(--muted);margin-left:2px;opacity:0;transition:opacity .15s}
-.fchip:hover .i{opacity:1}
-.fchip.add{padding:0;width:32px;justify-content:center;border-style:dashed;color:var(--muted)}
-.fchip.add .i{opacity:1;width:16px;height:16px;margin:0}
-.fchip.add:hover{color:var(--accent)}
-.art{position:relative;width:340px;height:220px}
-.art .card{
-  position:absolute;left:50%;top:6px;width:96px;height:72px;margin-left:-48px;border-radius:10px;background:#fff;
-  box-shadow:var(--shadow);padding:6px;animation:drop 7.5s var(--ease) infinite;
-}
+/* start screen: a photo card drops into your folders (animated from JS); click a folder to edit it */
+.art{display:flex;flex-direction:column;align-items:center;gap:56px;padding-top:6px}
+.art .card{width:96px;height:72px;border-radius:10px;background:#fff;box-shadow:var(--shadow);padding:6px;opacity:0;pointer-events:none}
 .art .card .ph{width:100%;height:100%;border-radius:6px;background:linear-gradient(160deg,#dff2e4,#b8e2c4);position:relative;overflow:hidden}
 .art .card .ph::before{content:"";position:absolute;left:-10%;bottom:-20%;width:70%;height:70%;background:var(--accent);opacity:.55;transform:rotate(45deg)}
 .art .card .ph::after{content:"";position:absolute;right:16%;top:18%;width:12px;height:12px;border-radius:50%;background:#fff}
-.art .folders{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between}
-.art .fold{width:100px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);font-weight:600}
-.art .fold .box{width:84px;height:62px;border-radius:10px;background:var(--soft);border:1px solid var(--line);position:relative;display:grid;place-items:center;color:var(--muted)}
-.art .fold .box::before{content:"";position:absolute;left:8px;top:-7px;width:30px;height:10px;border-radius:5px 5px 0 0;background:var(--soft);border:1px solid var(--line);border-bottom:0}
-.art .fold:nth-child(1) .box{animation:hit1 7.5s infinite}
-.art .fold:nth-child(2) .box{animation:hit2 7.5s infinite}
-.art .fold:nth-child(3) .box{animation:hit3 7.5s infinite}
-@keyframes drop{
-  0%,4%{transform:none;opacity:0}8%,16%{transform:none;opacity:1}
-  28%{transform:translate(-120px,124px) scale(.35);opacity:0}
-  30%,37%{transform:none;opacity:0}41%,49%{transform:none;opacity:1}
-  61%{transform:translate(0,124px) scale(.35);opacity:0}
-  63%,70%{transform:none;opacity:0}74%,82%{transform:none;opacity:1}
-  94%{transform:translate(120px,124px) scale(.35);opacity:0}100%{opacity:0}
-}
-@keyframes hit1{0%,25%,36%,100%{background:var(--soft);border-color:var(--line);color:var(--muted)}28%,32%{background:var(--accent-100);border-color:var(--accent);color:var(--accent)}}
-@keyframes hit2{0%,58%,69%,100%{background:var(--soft);border-color:var(--line);color:var(--muted)}61%,65%{background:var(--accent-100);border-color:var(--accent);color:var(--accent)}}
-@keyframes hit3{0%,91%,100%{background:var(--soft);border-color:var(--line);color:var(--muted)}94%,98%{background:var(--accent-100);border-color:var(--accent);color:var(--accent)}}
+.art .folders{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:720px}
+.art .fold{width:100px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);font-weight:600;border-radius:12px;padding:4px 0}
+.art .fold .nm{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art .fold .box{width:84px;height:62px;border-radius:10px;background:var(--soft);border:1px solid var(--line);position:relative;display:grid;place-items:center;color:var(--muted);transition:background .25s,border-color .25s,color .25s,transform .15s}
+.art .fold .box::before{content:"";position:absolute;left:8px;top:-7px;width:30px;height:10px;border-radius:5px 5px 0 0;background:inherit;border:inherit;border-bottom:0}
+.art .fold .pen{position:absolute;right:-8px;top:-8px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s}
+.art .fold .pen .i{width:12px;height:12px;stroke-width:2.4}
+.art .fold:hover .box{border-color:var(--accent);transform:translateY(-2px)}
+.art .fold:hover .pen{opacity:1;transform:none}
+.art .fold.hit .box{background:var(--accent-100);border-color:var(--accent);color:var(--accent)}
+.art .fold.add .box{background:transparent;border:1px dashed #cfd3d7}
+.art .fold.add .box::before{display:none}
+.art .fold.add:hover .box{color:var(--accent);border-color:var(--accent)}
 
 /* ---------- viewer ---------- */
 main{position:relative;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
@@ -329,8 +315,8 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 <main>
   <section id="empty">
     <div class="hero">
-      <div class="art" aria-hidden="true">
-        <div class="card"><div class="ph"></div></div>
+      <div class="art">
+        <div class="card" id="artCard" aria-hidden="true"><div class="ph"></div></div>
         <div class="folders" id="artFolders"></div>
       </div>
       <h1>Sort photos into folders</h1>
@@ -340,7 +326,6 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
         <button class="btn btn-ghost" data-pick="folder"><span data-icon="folder"></span>Choose folder</button>
       </div>
       <div class="drop-hint">or drop them anywhere</div>
-      <div class="setup" id="setup"></div>
     </div>
   </section>
 
@@ -380,7 +365,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
       <button type="button" class="keycap" id="folderKey" aria-label="Hotkey: click, then press a key">
         <span class="kv"></span><span class="caret"></span><span class="kedit"><span data-icon="pencil"></span></span>
       </button>
-      <span class="hk-hint" id="keyHint">Click to change</span>
+      <span class="hk-hint" id="keyHint"></span>
     </div>
     <div class="err" id="folderErr"></div>
     <div class="dlg-foot">
@@ -732,18 +717,38 @@ function render() {
   if (S.view === 'grid') renderGrid(); else renderStage();
 }
 
-// start screen: the illustration shows your first three folders; the chips below edit folders & hotkeys
+// start screen: your folders, editable (click) — the photo card keeps dropping into them one by one
 function renderStart() {
-  $('#artFolders').innerHTML = S.folders.slice(0, 3).map(f =>
-    `<div class="fold"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}</div>${esc(f.name)}</div>`).join('');
-  $('#setup').innerHTML = S.folders.map(f =>
-    `<button class="fchip" data-edit="${esc(f.id)}" data-tip="Edit"><kbd>${esc(f.key || '·')}</kbd>${esc(f.name)}${ic('pencil')}</button>`).join('') +
-    `<button class="fchip add" data-add data-tip="New folder">${ic('plus')}</button>`;
+  $('#artFolders').innerHTML = S.folders.map(f =>
+    `<button class="fold" data-edit="${esc(f.id)}" aria-label="Edit folder ${esc(f.name)}"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}<span class="pen">${ic('pencil')}</span></div><span class="nm">${esc(f.name)}</span></button>`).join('') +
+    `<button class="fold add" data-tip="New folder" aria-label="New folder"><div class="box">${ic('plus')}</div><span class="nm">&nbsp;</span></button>`;
+  startArt();
 }
-$('#setup').addEventListener('click', e => {
-  const b = e.target.closest('.fchip'); if (!b) return;
-  openFolder(b.dataset.edit || null);
+$('#artFolders').addEventListener('click', e => {
+  const b = e.target.closest('.fold'); if (b) openFolder(b.dataset.edit || null);
 });
+let artRunning = false;
+async function startArt() {
+  if (artRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  artRunning = true;
+  const card = $('#artCard'), wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; document.body.classList.contains('is-empty'); i++) {
+    const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
+    if (!folds.length) { await wait(500); continue; }
+    const f = folds[i % folds.length];
+    await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 350, easing: 'ease-out', fill: 'forwards'}).finished;
+    await wait(650);
+    if (!f.isConnected) continue;
+    const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    await card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}],
+                       {duration: 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished;
+    f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
+    await wait(500);
+  }
+  card.getAnimations().forEach(x => x.cancel());
+  artRunning = false;
+}
 
 function renderChrome() {
   const {c, sorted} = counts(), total = S.order.length;
@@ -1138,12 +1143,12 @@ function pumpMotion() {
 
 // ---------- folders ----------
 const RESERVED = new Set([' ', '?', '/']);
-let editing = null, keyTouched = false, keyVal = '', listening = false;
+let editing = null, keyTouched = false, keyVal = '', listening = false, folderInitial = '';
 function showKey(pop) {
   const k = $('#folderKey');
   k.querySelector('.kv').textContent = keyVal ? keyVal.toUpperCase() : '–';
   k.classList.toggle('listen', listening);
-  $('#keyHint').textContent = listening ? 'Press any key…' : keyVal ? 'Click to change' : 'Click to set';
+  $('#keyHint').textContent = listening ? 'Press any key…' : '';
   $('#keyHint').classList.toggle('on', listening);
   if (pop) { k.classList.remove('got'); void k.offsetWidth; k.classList.add('got'); }
 }
@@ -1155,6 +1160,7 @@ function openFolder(id) {
   $('#folderTitle').textContent = f ? 'Edit folder' : 'New folder';
   $('#folderName').value = f ? f.name : '';
   keyVal = f ? f.key : '';
+  folderInitial = $('#folderName').value + '|' + keyVal;
   $('#folderErr').textContent = '';
   $('#folderDelete').style.visibility = f ? 'visible' : 'hidden';
   showKey();
@@ -1204,6 +1210,23 @@ $('#folderDelete').onclick = async () => {
   S.history = S.history.filter(h => h.prev !== f.id);
   save(); render();
 };
+
+// Click on the backdrop closes a dialog — only if nothing was changed in it.
+const dirty = {folderDlg: () => listening || ($('#folderName').value + '|' + keyVal) !== folderInitial};
+document.querySelectorAll('dialog').forEach(d => {
+  // the press must start outside too (not a text selection that ends outside); "dirty" is checked at press time,
+  // because the press itself blurs the hotkey field and ends its listening state
+  let downOnBackdrop = false, wasDirty = false;
+  d.addEventListener('pointerdown', e => { downOnBackdrop = e.target === d; wasDirty = !!dirty[d.id]?.(); });
+  d.addEventListener('click', e => {
+    if (e.target !== d || !downOnBackdrop) return;
+    const r = d.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (inside) return;
+    if (wasDirty || dirty[d.id]?.()) { d.animate([{transform: 'none'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(6px)'}, {transform: 'none'}], {duration: 260}); return; }
+    d.close();
+  });
+});
 
 function confirmBox(title, text, ok = 'OK') {
   const d = $('#confirmDlg');

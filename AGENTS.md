@@ -62,8 +62,11 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 - Icons: inline SVG paths in the `ICONS` map; use `ic(name)` in JS or `<span data-icon="name">` in HTML.
 - Tooltips: `data-tip="..."` attribute (add class `tip-up` to show above).
 - Dialogs: native `<dialog>`; menus: native `popover`. Header: logo | grid/single toggle + progress (centre) | export (box with an up arrow) + `⋯`. Adding files lives in the `⋯` menu (plus drag & drop).
-- Start screen: the illustration shows the first 3 folders. A row of chips (`#setup`, `renderStart()`) edits folders and hotkeys, and adds new ones, before any upload.
-- Folder dialog hotkey: a keycap button (`#folderKey`) with a pencil badge. Clicking it starts listening (green pulsing ring + caret + "Press any key…"). Escape cancels listening without closing the dialog. The value lives in `keyVal`.
+- Start screen: the illustration **is** the folder configuration. `renderStart()` draws every folder as a clickable box (hover → pencil; click → edit dialog) plus a dashed "+" box.
+  `startArt()` loops a photo card (WAAPI, positions measured live) into each folder in turn, so it adapts to any number of folders. It stops when items are added.
+- Dialogs close on a backdrop click only if nothing changed: `dirty[dialogId]()` (the folder dialog compares name+key with `folderInitial` and counts "listening" as dirty).
+  Dirtiness is captured on **pointerdown** (the press blurs the hotkey field and ends listening). The press must also *start* on the backdrop, so a text selection dragged outside doesn't close it. A dirty dialog gives a small shake instead.
+- Folder dialog hotkey: a keycap button (`#folderKey`) with a pencil badge. Clicking it starts listening (green pulsing ring + caret + "Press any key…"; no hint text otherwise). Escape cancels listening without closing the dialog. The value lives in `keyVal`.
 - `data-icon` replaces its element with the SVG, so never put classes on it: wrap it in a span instead.
 - App icon: thumbs-down, a photo, thumbs-up on a green rounded square. It's kept in sync in `favicon.svg`, the `<link rel=icon>` data URI and the `.brand` SVG.
 - Keep the UI uncluttered: new features go behind the `⋯` menu, the export sheet, or a hover affordance.
