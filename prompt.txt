@@ -1,0 +1,26 @@
+- Build single .html file called photosorter.html
+- keep an agents file up to date with relevant things
+- example to put in agents file: keep an git and add & commit on each prompt. for now no remote.
+- plain javascript / html / css, but if a library would make something more efficient / easier, it is allowed
+- all data stays local. the tool should work offline. so bake in any libraries needed
+- Name the tool Photosorter, also the page title
+- 
+- Create an svg to use as favicon
+- Photosorter allows you to sort photos locally in the browser
+- You are allowed to use build tools like vite
+- Good UI/UX
+- As little text as possible visible by default in the ui. For example: hidden behind hover / clickable menus
+- It should be visually clear what the tool does
+- make the ui as uncluttered as possbile on initial load. prevent overwhelming the user
+- White theme, and if you need color, use #32a852
+- Best practices of design and interfaces
+- UI state / date  stays when page is refreshed
+- Users can upload a bunch of photos and videos
+- users will get shown a photo, and can press a button or press a hotkey to determine to which folder it should be sorted
+- default folders and hotkeys: good - g, bad - b, other - o
+- page is optimized for desktop for google chrome
+- output: a script which, when run in the folder where the photo are uploaded from, creates the folders, and moves or copies the photos to them
+- the output script is copyable or downloadable
+- also allow downloading the sorted photos as a zip
+- option: undo script, which moves the items back
+- do anything more / less you think is a good idea for this tool
