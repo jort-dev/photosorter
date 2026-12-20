@@ -36,6 +36,13 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   `buildScript({kind: sort|undo, mode: move|copy, lang: ps|sh})`. PowerShell uses .NET `[IO.File]` calls (no wildcard issues) and is downloaded with a UTF-8 BOM (PS 5.1 needs it for non-ASCII names).
   Scripts skip missing files and never overwrite. The undo script removes the folders it created once they're empty.
 - **ZIP:** a hand-written store-only ZIP writer (`buildZip`) with UTF-8 names and Zip64 support for >4 GB. It uses `showSaveFilePicker` (streaming) when available, otherwise a blob download.
+- **Instant next photo (important UX requirement):** `preloadAround()` keeps ready-to-show elements in `pre`
+  (next 3 items + previous 1): images are created and `img.decode()`d off-screen, and videos are created with `preload=auto`. `renderStage()` swaps in the
+  pre-built element (`takeMedia`) and parks the outgoing one for instant "back". Rules:
+  - The entry animation must **not** fade from opacity 0 (only a tiny transform), so the photo is visible on frame 1.
+  - The flying "ghost" of the sorted photo (`fly()`) is z-index 1, **behind** the stage media (z-index 2), so it never covers the new photo.
+  - Measured with 6000×4000 JPEGs: keypress → next photo visible ≈ 50 ms (was ≈ 500 ms with ~18 blank frames).
+    Measure visually with a CDP screencast (rAF timing doesn't show blank frames).
 - **Thumbnails:** `createImageBitmap` resize → OffscreenCanvas → JPEG object URL, max 4 at a time, lazy via IntersectionObserver.
 
 ## Conventions

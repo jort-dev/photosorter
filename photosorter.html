@@ -117,10 +117,13 @@ body[data-view=grid] #viewer{display:none}
   box-shadow:var(--shadow);background:var(--soft);display:block;min-width:0;min-height:0;
 }
 .stage>video{background:#000}
-.stage .enter-next{animation:enterN .22s var(--ease)}
-.stage .enter-prev{animation:enterP .22s var(--ease)}
-@keyframes enterN{from{opacity:0;transform:translateX(18px)}}
-@keyframes enterP{from{opacity:0;transform:translateX(-18px)}}
+/* the incoming photo sits above the "flying" ghost of the previous one, so it is visible immediately */
+.stage>img,.stage>video,.stage>.nopreview{position:relative;z-index:2}
+/* no fade-in: the photo is fully visible on the very first frame, only a tiny settle */
+.stage .enter-next{animation:enterN .16s var(--ease)}
+.stage .enter-prev{animation:enterP .16s var(--ease)}
+@keyframes enterN{from{transform:translateX(6px) scale(.992)}}
+@keyframes enterP{from{transform:translateX(-6px) scale(.992)}}
 .nav{width:48px;height:48px;margin:auto;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);opacity:0;transition:opacity .2s,background .15s}
 #viewer:hover .nav:not(:disabled){opacity:1}
 .nav:hover{background:var(--soft)}
@@ -657,7 +660,7 @@ function fly(from, to) {
   const g = from.tagName === 'IMG' ? from.cloneNode(false) : document.createElement('div');
   g.className = '';
   Object.assign(g.style, {position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px',
-    margin: 0, zIndex: 150, pointerEvents: 'none', borderRadius: '10px', objectFit: 'contain', background: from.tagName === 'IMG' ? 'transparent' : '#dcf1e1',
+    margin: 0, zIndex: 1, pointerEvents: 'none', borderRadius: '10px', objectFit: 'contain', background: from.tagName === 'IMG' ? 'transparent' : '#dcf1e1',
     boxShadow: '0 12px 40px rgba(16,24,40,.18)'});
   document.body.append(g);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
@@ -722,17 +725,36 @@ $('#dock').addEventListener('contextmenu', e => { const p = e.target.closest('.p
 function mediaEl(id) {
   const m = S.meta[id];
   if (!blobs.has(id)) return noPreview(m);
+  const fail = el => { el.dataset.err = 1; if (el.isConnected) el.replaceWith(noPreview(m)); };
   if (isVideo(m)) {
     const v = document.createElement('video');
-    Object.assign(v, {src: url(id), controls: true, autoplay: true, loop: true, muted: S.muted, playsInline: true});
-    v.onvolumechange = () => { S.muted = v.muted; save(); };
-    v.onerror = () => v.replaceWith(noPreview(m));
+    Object.assign(v, {src: url(id), controls: true, loop: true, muted: S.muted, playsInline: true, preload: 'auto'});
+    v.onvolumechange = () => { if (v.isConnected) { S.muted = v.muted; save(); } };
+    v.onerror = () => fail(v);
     return v;
   }
   const img = new Image();
-  img.decoding = 'async'; img.alt = m.name; img.draggable = false; img.src = url(id);
-  img.onerror = () => img.replaceWith(noPreview(m));
+  img.decoding = 'sync'; img.alt = m.name; img.draggable = false; img.src = url(id);
+  img.onerror = () => fail(img);
+  img.decode?.().catch(() => {});   // decode off-screen so showing it later costs nothing
   return img;
+}
+
+// Ready-to-show elements for the items around the current one (decoded images, buffered videos).
+const PRE_AHEAD = 3, PRE_BEHIND = 1;
+const pre = new Map();  // id -> element
+function takeMedia(id) {
+  const el = pre.get(id); pre.delete(id);
+  if (!el || el.dataset.err) return mediaEl(id);
+  return el;
+}
+function preloadAround() {
+  const want = [];
+  for (let d = 1; d <= PRE_AHEAD; d++) want.push(S.order[S.index + d]);
+  for (let d = 1; d <= PRE_BEHIND; d++) want.push(S.order[S.index - d]);
+  const keep = new Set(want.filter(id => id && blobs.has(id)));
+  for (const [id, el] of pre) if (!keep.has(id)) { pre.delete(id); if (el.tagName === 'VIDEO') { el.removeAttribute('src'); el.load(); } }
+  for (const id of keep) if (!pre.has(id)) pre.set(id, mediaEl(id));
 }
 function noPreview(m) {
   const d = document.createElement('div'); d.className = 'nopreview';
@@ -743,12 +765,20 @@ function noPreview(m) {
 function renderStage() {
   const stage = $('#stage'), id = S.order[S.index], key = id || 'end';
   if (stage.dataset.key !== key || !id) {
+    // park the outgoing element so going back is instant too
+    const out = stage.firstElementChild;
+    if (out && out.dataset.id && (out.tagName === 'IMG' || out.tagName === 'VIDEO')) {
+      if (out.tagName === 'VIDEO') out.pause();
+      pre.set(out.dataset.id, out);
+    }
     stage.dataset.key = key;
-    stage.replaceChildren(id ? mediaEl(id) : endCard());
-    stage.firstElementChild.classList.add(navDir === 'prev' ? 'enter-prev' : 'enter-next');
-    // warm up the next image
-    const nx = S.order[S.index + 1];
-    if (nx && blobs.has(nx) && !isVideo(S.meta[nx])) { const p = new Image(); p.decoding = 'async'; p.src = url(nx); }
+    const el = id ? takeMedia(id) : endCard();
+    if (id) el.dataset.id = id;
+    el.classList.remove('enter-prev', 'enter-next');
+    el.classList.add(navDir === 'prev' ? 'enter-prev' : 'enter-next');
+    stage.replaceChildren(el);
+    if (el.tagName === 'VIDEO') { el.muted = S.muted; el.currentTime = 0; el.play().catch(() => {}); }
+    preloadAround();
   }
   $('#prevBtn').disabled = S.index <= 0;
   $('#nextBtn').disabled = S.index >= S.order.length;
@@ -942,7 +972,7 @@ $('#resetMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
   if (!await confirmBox('Start over?', 'Removes all photos and sorting from this browser. Your original files are not touched.', 'Start over')) return;
   await idbClear().catch(() => {});
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear();
   const keepFolders = S.folders, keepScript = S.script;
   S = freshState(); S.folders = keepFolders; S.script = keepScript;
   $('#stage').dataset.key = '';
