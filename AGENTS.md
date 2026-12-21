@@ -72,8 +72,9 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 - Dialogs: native `<dialog>`; menus: native `popover`. Header: logo | grid/single toggle + progress (centre) | export (box with an up arrow) + `⋯`. Adding files lives in the `⋯` menu (plus drag & drop).
 - Start screen: the illustration **is** the folder configuration. `renderStart()` draws every folder as a clickable box (hover → pencil; click → edit dialog) plus a dashed "+" box.
   `startArt()` loops a photo card (WAAPI, positions measured live) into each folder in turn, so it adapts to any number of folders. It stops when items are added.
-  Each round teaches the hotkey: a big keycap (`#artKey`) appears next to the card showing the target folder's key, and that folder's own key lights up (`.armed`). The keycap gets "pressed", then the card flies in.
-  Pressing a folder's key on the start screen calls `artPress()`, which finishes the current flight early and sends the next card to that folder (about 0.7 s).
+  Next to the card is a **mini keyboard**, drawn by `renderMiniKeyboard()`: a QWERTY plate made of faint blank keys. Only the folder hotkeys are real, labelled, clickable keys at their actual positions; the number row is shown only when a digit is bound, and unmapped keys are appended to the bottom row.
+  Each round: the target's mini key highlights (`.armed`) and is pressed (`.press`). A `.keyghost` copy of the key then flies onto the folder's own keycap while the photo card flies into the folder box.
+  Pressing a folder key on the start screen, or clicking a mini key, calls `artPress()`. It finishes the current flight early and runs a quick round for that folder (about 0.8 s).
 - Dialogs close on a backdrop click only if nothing changed: `dirty[dialogId]()` (the folder dialog compares name+key with `folderInitial` and counts "listening" as dirty).
   Dirtiness is captured on **pointerdown** (the press blurs the hotkey field and ends listening). The press must also *start* on the backdrop, so a text selection dragged outside doesn't close it. A dirty dialog gives a small shake instead.
 - Folder dialog hotkey: a keycap button (`#folderKey`) with a pencil badge. Clicking it starts listening (green pulsing ring + caret + "Press any key…"; no hint text otherwise). Escape cancels listening without closing the dialog. The value lives in `keyVal`.

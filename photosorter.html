@@ -83,15 +83,21 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .hero .row{display:flex;gap:10px;margin-top:14px}
 .hero .drop-hint{font-size:12px;color:var(--muted);margin-top:4px}
 /* start screen: a photo card drops into your folders (animated from JS); click a folder to edit it */
-.art{display:flex;flex-direction:column;align-items:center;gap:56px;padding-top:6px}
+.art{display:flex;flex-direction:column;align-items:center;gap:48px;padding-top:6px}
 .art .card{width:96px;height:72px;border-radius:10px;background:#fff;box-shadow:var(--shadow);padding:6px;opacity:0;pointer-events:none}
 .art .card .ph{width:100%;height:100%;border-radius:6px;background:linear-gradient(160deg,#dff2e4,#b8e2c4);position:relative;overflow:hidden}
 .art .card .ph::before{content:"";position:absolute;left:-10%;bottom:-20%;width:70%;height:70%;background:var(--accent);opacity:.55;transform:rotate(45deg)}
 .art .card .ph::after{content:"";position:absolute;right:16%;top:18%;width:12px;height:12px;border-radius:50%;background:#fff}
-.art .cardrow{position:relative}
-.art .bigkey{position:absolute;left:calc(100% + 18px);top:50%;margin-top:-19px;min-width:38px;height:38px;font-size:16px;border-radius:9px;
-  box-shadow:0 3px 0 var(--line);opacity:0;transition:transform .08s,box-shadow .08s,background .08s,color .08s,border-color .08s}
-.art .bigkey.press{transform:translateY(3px);box-shadow:0 0 0 var(--line);background:var(--accent);border-color:var(--accent);color:#fff}
+.art .top{display:flex;align-items:center;gap:44px}
+.art .kb{position:relative;padding:8px;border-radius:12px;background:var(--soft);border:1px solid var(--line);box-sizing:content-box}
+.art .kb .mk{position:absolute;width:22px;height:22px;border-radius:5px;border:1px solid #e2e5e8;background:transparent}
+.art .kb .mk.on{font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;display:grid;place-items:center;
+  background:#fff;border-color:#d5d9dd;box-shadow:0 2px 0 #d5d9dd;color:var(--ink-2);cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s,color .12s,border-color .12s}
+.art .kb .mk.on:hover{border-color:var(--accent)}
+.art .kb .mk.armed{border-color:var(--accent);color:var(--accent);box-shadow:0 2px 0 var(--accent)}
+.art .kb .mk.press{transform:translateY(2px);box-shadow:0 0 0 transparent;background:var(--accent);border-color:var(--accent);color:#fff}
+.keyghost{position:fixed;z-index:50;pointer-events:none;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:var(--accent);color:#fff;
+  font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;box-shadow:0 4px 12px rgba(50,168,82,.35)}
 .art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
 .art .fold.armed .box kbd,.art .fold.hit .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold.armed .box{border-color:var(--accent)}
@@ -331,7 +337,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
   <section id="empty">
     <div class="hero">
       <div class="art">
-        <div class="cardrow" aria-hidden="true"><div class="card" id="artCard"><div class="ph"></div></div><kbd class="bigkey" id="artKey"></kbd></div>
+        <div class="top"><div class="card" id="artCard" aria-hidden="true"><div class="ph"></div></div><div class="kb" id="artKeys" aria-label="Your hotkeys"></div></div>
         <div class="folders" id="artFolders"></div>
       </div>
       <h1>Sort photos into folders</h1>
@@ -855,48 +861,80 @@ function renderStart() {
   $('#artFolders').innerHTML = S.folders.map(f =>
     `<button class="fold" data-edit="${esc(f.id)}" aria-label="Edit folder ${esc(f.name)}"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}<span class="pen">${ic('pencil')}</span></div><span class="nm">${esc(f.name)}</span></button>`).join('') +
     `<button class="fold add" data-tip="New folder" aria-label="New folder"><div class="box">${ic('plus')}</div><span class="nm">&nbsp;</span></button>`;
+  renderMiniKeyboard();
   startArt();
 }
 $('#artFolders').addEventListener('click', e => {
   const b = e.target.closest('.fold'); if (b) openFolder(b.dataset.edit || null);
 });
+// mini keyboard: every key at its real (QWERTY) spot; only the folder hotkeys are drawn as real keys
+const KB_ROWS = [['`1234567890-=', 0], ['qwertyuiop[]', .5], ["asdfghjkl;'", .75], ['zxcvbnm,./', 1.25]];
+function renderMiniKeyboard() {
+  const U = 25, bound = new Map(S.folders.filter(f => f.key).map(f => [f.key, f]));
+  const pos = new Map(); KB_ROWS.forEach(([keys, off], r) => [...keys].forEach((k, c) => pos.set(k, [r, c + off])));
+  const extra = [...bound.keys()].filter(k => !pos.has(k));            // keys not on the map go after the bottom row
+  extra.forEach((k, i) => pos.set(k, [3, 11.25 + i]));
+  const rows = [...bound.keys()].some(k => pos.get(k)[0] === 0) ? [0, 1, 2, 3] : [1, 2, 3];
+  const top = rows[0];
+  let html = '', w = 0;
+  for (const [k, [r, c]] of pos) {
+    if (r < top) continue;
+    const f = bound.get(k), x = c * U, y = (r - top) * U; w = Math.max(w, x + 22);
+    html += f ? `<span class="mk on" data-k="${esc(k)}" data-f="${esc(f.id)}" style="left:${x + 8}px;top:${y + 8}px" data-tip="${esc(f.name)}">${esc(k)}</span>`
+              : `<span class="mk" style="left:${x + 8}px;top:${y + 8}px"></span>`;
+  }
+  const kb = $('#artKeys');
+  kb.innerHTML = html; kb.style.width = w + 'px'; kb.style.height = (rows.length * U - 3) + 'px';
+}
+$('#artKeys').addEventListener('click', e => { const k = e.target.closest('.mk.on'); if (k) artPress(k.dataset.f); });
 let artRunning = false, artPick = null, artWake = null;
 // a folder key pressed on the start screen: send the card to that folder right away
 function artPress(fid) {
   const f = document.querySelector(`#artFolders .fold[data-edit="${CSS.escape(fid)}"]`);
-  if (f) { artPick = f; $('#artCard').getAnimations().forEach(a => a.finish()); artWake?.(); }
+  if (f) { artPick = f; $('#artCard').getAnimations().forEach(a => a.finish()); document.querySelectorAll('.keyghost').forEach(g => g.getAnimations().forEach(a => a.finish())); artWake?.(); }
 }
 async function startArt() {
   if (artRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   artRunning = true;
-  const card = $('#artCard'), key = $('#artKey');
+  const card = $('#artCard');
   const nap = ms => new Promise(r => { const t = setTimeout(r, ms); artWake = () => { clearTimeout(t); artWake = null; r(); }; });
   for (let i = 0; document.body.classList.contains('is-empty'); i++) {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
     if (!folds.length) { await nap(500); continue; }
     await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: artPick ? 120 : 300, easing: 'ease-out', fill: 'forwards'}).finished;
-    if (!artPick) await nap(450);
+    if (!artPick) await nap(500);
     const f = artPick?.isConnected ? artPick : folds[i % folds.length], picked = !!artPick; artPick = null;
     if (!f.isConnected) continue;
-    // show the key, "press" it, then the photo flies into the folder with the same key
-    const k = f.querySelector('kbd')?.textContent || '';
-    key.textContent = k;
-    if (k) {
-      f.classList.add('armed');
-      key.animate([{opacity: 0, transform: 'translateY(-4px)'}, {opacity: 1, transform: 'none'}], {duration: 180, fill: 'forwards'});
-      await nap(picked ? 120 : 420);
-      key.classList.add('press');
+    // highlight the folder's key on the mini keyboard, press it, then key + photo travel into the folder
+    const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`), fk = f.querySelector('.box kbd');
+    let ghost = null;
+    if (mk) {
+      mk.classList.add('armed'); f.classList.add('armed');
+      await nap(picked ? 60 : 450);
+      mk.classList.add('press');
+      await nap(picked ? 80 : 160);
+      const m = mk.getBoundingClientRect();
+      ghost = document.createElement('div'); ghost.className = 'keyghost'; ghost.textContent = mk.textContent;
+      ghost.style.left = m.left + 'px'; ghost.style.top = m.top + 'px';
+      document.body.append(ghost);
     }
+    const dur = picked ? 450 : 750, ease = 'cubic-bezier(.5,0,.3,1)';
     const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    await card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}],
-                       {duration: picked ? 450 : 700, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished;
-    key.classList.remove('press');
-    key.animate([{opacity: 1}, {opacity: 0}], {duration: 200, fill: 'forwards'});
+    const flights = [card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: ease, fill: 'forwards'}).finished];
+    if (ghost && fk) {
+      const m = ghost.getBoundingClientRect(), t = fk.getBoundingClientRect(), sc = t.width / m.width;
+      const gx = t.left + t.width / 2 - (m.left + m.width / 2), gy = t.top + t.height / 2 - (m.top + m.height / 2);
+      flights.push(ghost.animate([{transform: 'none'}, {transform: `translate(${gx}px,${gy}px) scale(${sc})`}], {duration: dur, easing: ease, fill: 'forwards'}).finished);
+    }
+    await Promise.all(flights).catch(() => {});
+    ghost?.remove();
+    mk?.classList.remove('armed', 'press');
     f.classList.remove('armed'); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
     await nap(artPick ? 0 : 450);
   }
-  card.getAnimations().forEach(x => x.cancel()); key.getAnimations().forEach(x => x.cancel()); key.classList.remove('press');
+  card.getAnimations().forEach(x => x.cancel());
+  document.querySelectorAll('.keyghost').forEach(g => g.remove());
   artRunning = false;
 }
 
