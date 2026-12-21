@@ -361,6 +361,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
   <button id="undoMenu"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
   <button id="helpMenu"><span data-icon="keyboard"></span>Shortcuts<kbd>?</kbd></button>
   <hr>
+  <button id="clearMenu"><span data-icon="x"></span>Clear sorting</button>
   <button id="resetMenu" class="danger"><span data-icon="trash"></span>Start over</button>
 </div>
 
@@ -417,7 +418,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
       <div class="opts">
         <div class="seg" data-opt="kind"><button data-v="sort">Sort</button><button data-v="undo">Undo</button></div>
         <div class="seg" data-opt="mode"><button data-v="move">Move</button><button data-v="copy">Copy</button></div>
-        <div class="seg" data-opt="lang"><button data-v="ps">PowerShell</button><button data-v="sh">Bash</button></div>
+        <div class="seg" data-opt="lang"><button data-v="ps" data-tip="PowerShell script (.ps1)">Windows</button><button data-v="sh" data-tip="Bash script (.sh)">Mac / Linux</button></div>
       </div>
       <pre class="code" id="scriptOut"></pre>
       <div class="row">
@@ -811,6 +812,10 @@ function assign(id, fid, {advance = true} = {}) {
 function undo() {
   const h = S.history.pop();
   if (!h) { toast('Nothing to undo'); return; }
+  if (h.all) {   // "Clear sorting" undone in one step
+    for (const [id, f] of Object.entries(h.all)) if (folderById(f) && S.meta[id]) S.assign[id] = f;
+    $('#stage').dataset.key = ''; save(); render(); toast('Sorting restored'); return;
+  }
   if (h.prev && folderById(h.prev)) S.assign[h.id] = h.prev; else delete S.assign[h.id];
   const i = S.order.indexOf(h.id);
   if (i >= 0 && S.view === 'viewer') S.index = i;
@@ -882,6 +887,7 @@ function renderChrome() {
   eb.classList.toggle('accent', total > 0 && sorted === total);
   $('#moreBtn').innerHTML = ic('more');
   $('#undoMenu').disabled = !S.history.length;
+  $('#clearMenu').disabled = !counts().sorted;
   renderDock(c);
 }
 
@@ -1390,6 +1396,17 @@ $('#orderMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#sortMenu')._
 $('#moreMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') $('#orderLbl').textContent = SORTS[S.sort.by][0]; });
 $('#undoMenu').onclick = () => { $('#moreMenu').hidePopover(); undo(); };
 $('#helpMenu').onclick = () => { $('#moreMenu').hidePopover(); openHelp(); };
+$('#clearMenu').onclick = async () => {
+  $('#moreMenu').hidePopover();
+  const {sorted} = counts();
+  if (!sorted) { toast('Nothing sorted yet'); return; }
+  if (!await confirmBox('Clear sorting?', `${sorted} item${sorted > 1 ? 's go' : ' goes'} back to unsorted. Photos and folders stay. You can undo this.`, 'Clear')) return;
+  S.history.push({all: {...S.assign}});
+  S.assign = {}; S.index = 0;
+  $('#stage').dataset.key = '';
+  save(); render();
+  toast(`Cleared ${sorted}`);
+};
 $('#resetMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
   if (!await confirmBox('Start over?', 'Removes all photos and sorting from this browser. Your original files are not touched.', 'Start over')) return;
@@ -1567,8 +1584,8 @@ function renderExport() {
   $('#scriptNote').textContent = `${items.length} file${items.length === 1 ? '' : 's'}${unsorted ? ` · ${unsorted} unsorted skipped` : ''}`;
   const where = S.root ? `in “${S.root}”` : 'in the source folder';
   $('#runHint').textContent = o.lang === 'ps'
-    ? `Run ${where}:  powershell -ExecutionPolicy Bypass -File .\\photosorter-${o.kind}.ps1`
-    : `Run ${where}:  bash photosorter-${o.kind}.sh`;
+    ? `Windows · run ${where}:  powershell -ExecutionPolicy Bypass -File .\\photosorter-${o.kind}.ps1`
+    : `Mac / Linux · run ${where}:  bash photosorter-${o.kind}.sh`;
   const size = items.reduce((a, i) => a + i.size, 0);
   $('#zipNote').textContent = items.length ? `${items.length} files · ${fmtSize(size)}` : 'Nothing sorted yet';
   $('#zipBtn').disabled = !items.length || zipping;

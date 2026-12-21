@@ -33,6 +33,8 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   The export scripts assume they run inside that folder.
 - **Views:** `viewer` (one item + folder "dock") and `grid` (thumbnails, filter chips). **Escape** toggles between them (unless a menu or dialog is open).
   `S.index === S.order.length` is the "end card" (summary / export).
+- **Clear sorting** (⋯ menu): it unassigns everything but keeps the files and folders. It pushes one batch history entry, `{all: {...S.assign}}`, so a single Undo restores it all.
+- **Export script platforms:** the language toggle is labelled by OS, "Windows" (PowerShell .ps1) and "Mac / Linux" (Bash .sh), and the run hint starts with the OS.
 - **Order:** `S.order` is always kept sorted by `S.sort = {by, dir}`, so the viewer, grid and everything else just follow `S.order`. `sortOrder()` re-sorts it in place and keeps `S.index` on the same item.
   It runs on boot, after `addFiles()` (new files slot into place), and on `setSort()`.
   The options (`SORTS`) are: name (natural, like Explorer: `Intl.Collator` numeric and case-insensitive on `meta.path`), date taken, date modified, size, type (photos before videos, then extension), and order added (`meta.n`, from the `S.seq` counter).
