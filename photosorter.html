@@ -887,10 +887,9 @@ function renderMiniKeyboard() {
 }
 $('#artKeys').addEventListener('click', e => { const k = e.target.closest('.mk.on'); if (k) artPress(k.dataset.f); });
 let artRunning = false, artPick = null, artWake = null;
-// the demo loops on its own only until the user clicks or presses a key; after that it only runs when they press a folder key
+// the demo loops on its own until the user presses any key (mouse clicks don't count); after that it only runs on a folder key
 let artAuto = true;
-const stopAuto = () => { artAuto = false; removeEventListener('pointerdown', stopAuto, true); removeEventListener('keydown', stopAuto, true); };
-addEventListener('pointerdown', stopAuto, true); addEventListener('keydown', stopAuto, true);
+addEventListener('keydown', () => { artAuto = false; }, {capture: true, once: true});
 // a folder key pressed on the start screen: send the card to that folder right away
 function artPress(fid) {
   const f = document.querySelector(`#artFolders .fold[data-edit="${CSS.escape(fid)}"]`);
