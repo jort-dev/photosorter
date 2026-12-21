@@ -149,6 +149,9 @@ body[data-view=grid] #grid{display:block}
 .chip:hover{background:#eceef0}
 .chip.on{background:var(--ink);color:#fff}
 .chip small{font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
+.sortbtn{margin-left:auto;height:30px;padding:0 10px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);transition:background .15s,color .15s}
+.sortbtn:hover,.sortbtn:popover-open{background:var(--soft);color:var(--ink)}
+.sortbtn .i{width:16px;height:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{position:relative;aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden;background:var(--soft);content-visibility:auto;contain-intrinsic-size:150px 150px;transition:box-shadow .15s,transform .15s}
 .tile:hover{box-shadow:0 0 0 2px var(--accent);transform:translateY(-1px)}
@@ -208,6 +211,11 @@ body[data-view=grid] #grid{display:block}
 .menu button kbd{margin-left:auto}
 .menu .danger:hover{color:#c4322b;background:#fdf1f0}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .mh{padding:6px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.menu button .ck{width:16px;height:16px;flex:none;opacity:0;color:var(--accent)}
+.menu button.on .ck{opacity:1}
+.menu button.on{color:var(--ink);font-weight:600}
+.menu button small{margin-left:auto;color:var(--muted);font-size:12px}
 
 /* ---------- dialogs ---------- */
 dialog{border:0;padding:0;border-radius:16px;box-shadow:var(--shadow);color:var(--ink);max-width:calc(100vw - 32px)}
@@ -348,12 +356,15 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 <div class="menu" popover id="moreMenu">
   <button data-pick="files"><span data-icon="plus"></span>Add photos &amp; videos</button>
   <button data-pick="folder"><span data-icon="folder"></span>Add from folder</button>
+  <button id="orderMenu"><span data-icon="sort"></span>Order<small id="orderLbl"></small></button>
   <hr>
   <button id="undoMenu"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
   <button id="helpMenu"><span data-icon="keyboard"></span>Shortcuts<kbd>?</kbd></button>
   <hr>
   <button id="resetMenu" class="danger"><span data-icon="trash"></span>Start over</button>
 </div>
+
+<div class="menu" popover id="sortMenu"></div>
 
 <!-- folder dialog -->
 <dialog id="folderDlg">
@@ -463,6 +474,7 @@ const ICONS = {
   terminal:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M13 15h3.5"/>',
   archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1.2"/><path d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-10M10 12.5h4"/>',
   keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
+  sort:'<path d="M7.5 4v16M4 16.5L7.5 20l3.5-3.5M16.5 20V4M13 7.5L16.5 4 20 7.5"/>',
   play:'<path d="M8 5.5v13l10.5-6.5z"/>',
   file:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/>',
 };
@@ -520,7 +532,7 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, sort: {by: 'name', dir: 1}, seq: 0,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
@@ -557,6 +569,112 @@ function counts() {
   return {c, sorted, unsorted: S.order.length - sorted};
 }
 
+// ---------- order (sorting the list itself; S.order is always kept in the chosen order) ----------
+const SORTS = {
+  name:     ['Name', 'A to Z', 'Z to A'],
+  taken:    ['Date taken', 'Oldest first', 'Newest first'],
+  modified: ['Date modified', 'Oldest first', 'Newest first'],
+  size:     ['Size', 'Smallest first', 'Largest first'],
+  type:     ['Type', 'A to Z', 'Z to A'],
+  added:    ['Order added', 'First added first', 'Last added first'],
+};
+const extOf = m => (m.name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+// natural name order like Windows Explorer: case-insensitive, numbers by value (img2 < img10); folder path first
+const byName = (a, b) => collator.compare(S.meta[a].path, S.meta[b].path);
+const KEYS = {
+  taken: m => m.taken ?? m.lm,       // EXIF / video date, else the file's modified date
+  modified: m => m.lm,
+  size: m => m.size,
+  added: m => m.n,
+};
+function sortOrder() {
+  if (!SORTS[S.sort?.by]) S.sort = {by: 'name', dir: 1};
+  const {by, dir} = S.sort, M = S.meta, key = KEYS[by];
+  const primary = key ? (a, b) => key(M[a]) - key(M[b])
+    : by === 'type' ? (a, b) => (isVideo(M[a]) - isVideo(M[b])) || collator.compare(extOf(M[a]), extOf(M[b]))
+    : () => 0;
+  const cur = S.order[S.index];
+  S.order.sort((a, b) => (primary(a, b) || byName(a, b)) * dir || M[a].n - M[b].n);
+  if (cur) S.index = S.order.indexOf(cur);
+}
+async function setSort(by, dir) {
+  if (by === 'taken') await readDates(S.order);
+  S.sort = {by, dir};
+  sortOrder();
+  $('#stage').dataset.key = '';
+  save(); render();
+  if (S.view === 'grid') $('#grid').scrollTop = 0;
+}
+// "date taken": EXIF DateTimeOriginal for photos, the mvhd creation time for MP4/MOV. Read once, kept in meta.taken.
+async function readDates(ids) {
+  const todo = ids.filter(id => S.meta[id] && !('taken' in S.meta[id]));
+  if (!todo.length) return;
+  let i = 0, done = 0;
+  const slow = setTimeout(() => toast('Reading dates…', {spin: true, ms: 0}), 300);
+  const work = async () => {
+    while (i < todo.length) {
+      const id = todo[i++];
+      S.meta[id].taken = await takenOf(id).catch(() => null);
+      if (++done % 50 === 0) toast(`Reading dates ${done} / ${todo.length}`, {spin: true, ms: 0});
+    }
+  };
+  await Promise.all(Array.from({length: 8}, work));
+  clearTimeout(slow);
+  if (todo.length >= 50) toast('Dates read', {ms: 1200});
+}
+async function takenOf(id) {
+  const b = blobs.get(id), m = S.meta[id];
+  if (!b) return null;
+  const t = isVideo(m) ? await mp4Date(b) : await exifDate(b);
+  return t && t > 0 && t < Date.now() + 864e5 * 366 ? t : null;
+}
+async function exifDate(b) {
+  const x = await exifOf(b); if (!x) return null;
+  const {tiff, u16, u32, dv} = x;
+  const str = e => { const n = u32(e + 4), o = n > 4 ? tiff + u32(e + 8) : e + 8; let r = ''; for (let k = 0; k < n && o + k < dv.byteLength; k++) { const c = dv.getUint8(o + k); if (!c) break; r += String.fromCharCode(c); } return r; };
+  const parse = v => { const q = /^(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d):(\d\d)/.exec(v || ''); return q && +q[1] > 1900 ? new Date(+q[1], q[2] - 1, +q[3], +q[4], +q[5], +q[6]).getTime() : null; };
+  const ifd0 = tiff + u32(tiff + 4), n0 = u16(ifd0);
+  let exifIfd = 0, dt = null;
+  for (let i = 0; i < n0; i++) {
+    const e = ifd0 + 2 + i * 12, tag = u16(e);
+    if (tag === 0x8769) exifIfd = tiff + u32(e + 8);
+    else if (tag === 0x0132) dt = parse(str(e));
+  }
+  if (exifIfd && exifIfd + 2 < dv.byteLength) {
+    const n = u16(exifIfd); let dig = null;
+    for (let i = 0; i < n && exifIfd + 14 + i * 12 <= dv.byteLength; i++) {
+      const e = exifIfd + 2 + i * 12, tag = u16(e);
+      if (tag === 0x9003) { const t = parse(str(e)); if (t) return t; }
+      if (tag === 0x9004) dig = parse(str(e));
+    }
+    if (dig) return dig;
+  }
+  return dt;
+}
+async function mp4Date(b) {
+  const four = (dv, o) => String.fromCharCode(dv.getUint8(o), dv.getUint8(o + 1), dv.getUint8(o + 2), dv.getUint8(o + 3));
+  for (let o = 0, n = 0; o + 8 <= b.size && n < 100; n++) {   // walk the top-level boxes, reading only their headers
+    const h = new DataView(await b.slice(o, o + 16).arrayBuffer());
+    let size = h.getUint32(0), hdr = 8;
+    if (size === 1 && h.byteLength >= 16) { size = Number(h.getBigUint64(8)); hdr = 16; } else if (size === 0) size = b.size - o;
+    if (size < hdr) return null;
+    if (four(h, 4) === 'moov') {
+      const dv = new DataView(await b.slice(o + hdr, o + Math.min(size, hdr + 65536)).arrayBuffer());
+      for (let p = 0; p + 24 <= dv.byteLength;) {
+        const s = dv.getUint32(p);
+        if (four(dv, p + 4) === 'mvhd') {
+          const secs = dv.getUint8(p + 8) === 1 ? Number(dv.getBigUint64(p + 12)) : dv.getUint32(p + 12);
+          return secs > 2082844800 + 86400 ? (secs - 2082844800) * 1000 : null;   // seconds since 1904, UTC
+        }
+        if (s < 8) break; p += s;
+      }
+      return null;
+    }
+    o += size;
+  }
+  return null;
+}
+
 // ---------- toast ----------
 let toastT;
 function toast(msg, {spin = false, ms = 1800} = {}) {
@@ -577,29 +695,32 @@ async function addFiles(list, root) {
   if (S.root === null) S.root = root || '';
   else if ((root || '') !== S.root) S.root = '';
   const wasEnd = S.index >= S.order.length;
-  const firstNew = S.order.length;
+  const added = [];
   let done = 0;
   try {
     for (let i = 0; i < items.length; i += 25) {
       const recs = items.slice(i, i + 25).map(({file, path}) => {
         const id = uid();
-        const meta = {name: file.name, path, size: file.size, type: file.type, lm: file.lastModified};
+        const meta = {name: file.name, path, size: file.size, type: file.type, lm: file.lastModified, n: S.seq++};
         return {id, blob: file, meta};
       });
       toast(`Adding ${done} / ${items.length}`, {spin: true, ms: 0});
       await idbPut(recs);
-      for (const r of recs) { blobs.set(r.id, r.blob); S.meta[r.id] = r.meta; S.order.push(r.id); }
+      for (const r of recs) { blobs.set(r.id, r.blob); S.meta[r.id] = r.meta; S.order.push(r.id); added.push(r.id); }
       done += recs.length;
     }
   } catch (e) {
     console.error(e);
     toast(e && e.name === 'QuotaExceededError' ? 'Browser storage is full' : 'Could not store some files', {ms: 4000});
   }
-  if (wasEnd) S.index = firstNew;
+  if (S.sort.by === 'taken') await readDates(added);
+  sortOrder();
+  if (wasEnd && added.length) { const isNew = new Set(added); S.index = S.order.findIndex(id => isNew.has(id)); }
+  $('#stage').dataset.key = '';
   save(); render();
   if (done) toast(`Added ${done}${skipped ? ` · ${skipped} skipped` : ''}`);
   navigator.storage?.persist?.();
-  await offerRestore(S.order.slice(firstNew));
+  await offerRestore(added);
 }
 
 // Same exact files (name + size + modified time) were sorted before a "Start over": offer to put them back.
@@ -917,7 +1038,8 @@ function renderGrid() {
   pairIndex = null; leaving.clear(); hoverTile = null;
   if (S.filter !== 'all' && S.filter !== 'none' && !folderById(S.filter)) S.filter = 'all';
   const chips = [['all', 'All', S.order.length], ['none', 'Unsorted', unsorted], ...S.folders.map(f => [f.id, f.name, c[f.id] || 0])];
-  $('#filters').innerHTML = chips.map(([k, l, n]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-filter="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('');
+  $('#filters').innerHTML = chips.map(([k, l, n]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-filter="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('') +
+    `<button class="sortbtn" popovertarget="sortMenu" data-tip="Order · ${SORTS[S.sort.by][S.sort.dir > 0 ? 1 : 2]}">${ic('sort')}${SORTS[S.sort.by][0]}</button>`;
   const ids = S.order.filter(id => S.filter === 'all' || (S.filter === 'none' ? !folderOf(id) : S.assign[id] === S.filter));
   const cur = S.order[S.index];
   $('#tiles').innerHTML = ids.length ? ids.map(id => {
@@ -1100,29 +1222,39 @@ async function makeThumb(id) {
   } catch {}
   thumbs.set(id, u); return u;
 }
-async function exifThumb(id) {
+// the EXIF block of a JPEG (first 128 KB only)
+async function exifOf(b) {
   try {
-    const b = blobs.get(id), dv = new DataView(await b.slice(0, 131072).arrayBuffer());
-    if (dv.getUint16(0) !== 0xFFD8) return null;
+    const dv = new DataView(await b.slice(0, 131072).arrayBuffer());
+    if (dv.byteLength < 4 || dv.getUint16(0) !== 0xFFD8) return null;
     for (let o = 2; o + 10 < dv.byteLength;) {
       const marker = dv.getUint16(o), len = dv.getUint16(o + 2);
       if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) return null;
       if (marker === 0xFFE1 && dv.getUint32(o + 4) === 0x45786966) {   // "Exif"
         const tiff = o + 10, le = dv.getUint16(tiff) === 0x4949;
-        const u16 = x => dv.getUint16(x, le), u32 = x => dv.getUint32(x, le);
-        const ifd0 = tiff + u32(tiff + 4), n0 = u16(ifd0);
-        let rot = 1, off = 0, ln = 0;
-        for (let i = 0; i < n0; i++) if (u16(ifd0 + 2 + i * 12) === 0x0112) rot = u16(ifd0 + 2 + i * 12 + 8);
-        const next = u32(ifd0 + 2 + n0 * 12); if (!next) return null;
-        const ifd1 = tiff + next, n1 = u16(ifd1);
-        for (let i = 0; i < n1; i++) {
-          const e = ifd1 + 2 + i * 12, tag = u16(e);
-          if (tag === 0x0201) off = u32(e + 8); else if (tag === 0x0202) ln = u32(e + 8);
-        }
-        if (!off || !ln) return null;
-        return {url: URL.createObjectURL(b.slice(tiff + off, tiff + off + ln, 'image/jpeg')), rot};
+        return {dv, tiff, le, u16: x => dv.getUint16(x, le), u32: x => dv.getUint32(x, le)};
       }
       o += 2 + len;
+    }
+  } catch {}
+  return null;
+}
+async function exifThumb(id) {
+  try {
+    const b = blobs.get(id), x = await exifOf(b);
+    if (x) {
+      const {tiff, u16, u32} = x;
+      const ifd0 = tiff + u32(tiff + 4), n0 = u16(ifd0);
+      let rot = 1, off = 0, ln = 0;
+      for (let i = 0; i < n0; i++) if (u16(ifd0 + 2 + i * 12) === 0x0112) rot = u16(ifd0 + 2 + i * 12 + 8);
+      const next = u32(ifd0 + 2 + n0 * 12); if (!next) return null;
+      const ifd1 = tiff + next, n1 = u16(ifd1);
+      for (let i = 0; i < n1; i++) {
+        const e = ifd1 + 2 + i * 12, tag = u16(e);
+        if (tag === 0x0201) off = u32(e + 8); else if (tag === 0x0202) ln = u32(e + 8);
+      }
+      if (!off || !ln) return null;
+      return {url: URL.createObjectURL(b.slice(tiff + off, tiff + off + ln, 'image/jpeg')), rot};
     }
   } catch {}
   return null;
@@ -1238,9 +1370,24 @@ function confirmBox(title, text, ok = 'OK') {
 // ---------- menus ----------
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
-  const a = document.querySelector(`[popovertarget="${p.id}"]`).getBoundingClientRect();
+  if (p.id === 'sortMenu') renderSortMenu();
+  const a = (p._anchor || document.querySelector(`[popovertarget="${p.id}"]`)).getBoundingClientRect(); p._anchor = null;
   p.style.top = a.bottom + 8 + 'px'; p.style.right = (innerWidth - a.right) + 'px';
 }));
+function renderSortMenu() {
+  const {by, dir} = S.sort, ck = `<span class="ck">${ic('check')}</span>`;
+  $('#sortMenu').innerHTML = `<div class="mh">Order by</div>` +
+    Object.entries(SORTS).map(([k, [l]]) => `<button data-sort="${k}"${k === by ? ' class="on"' : ''}>${ck}${l}</button>`).join('') + '<hr>' +
+    [1, -1].map(d => `<button data-dir="${d}"${d === dir ? ' class="on"' : ''}>${ck}${SORTS[by][d > 0 ? 1 : 2]}</button>`).join('');
+}
+$('#sortMenu').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const by = b.dataset.sort || S.sort.by, dir = b.dataset.dir ? +b.dataset.dir : (b.dataset.sort && b.dataset.sort !== S.sort.by ? 1 : S.sort.dir);
+  $('#sortMenu').hidePopover();
+  if (by !== S.sort.by || dir !== S.sort.dir) await setSort(by, dir);
+});
+$('#orderMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#sortMenu')._anchor = $('#moreBtn'); $('#sortMenu').showPopover(); };
+$('#moreMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') $('#orderLbl').textContent = SORTS[S.sort.by][0]; });
 $('#undoMenu').onclick = () => { $('#moreMenu').hidePopover(); undo(); };
 $('#helpMenu').onclick = () => { $('#moreMenu').hidePopover(); openHelp(); };
 $('#resetMenu').onclick = async () => {
@@ -1249,8 +1396,8 @@ $('#resetMenu').onclick = async () => {
   remember();
   await idbClear().catch(() => {});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear(); motion.clear();
-  const keepFolders = S.folders, keepScript = S.script;
-  S = freshState(); S.folders = keepFolders; S.script = keepScript;
+  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort;
+  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort;
   $('#stage').dataset.key = '';
   save(); render();
 };
@@ -1574,6 +1721,9 @@ $('#zipBtn').onclick = async () => {
   } catch (e) { console.error(e); }
   S.order = S.order.filter(id => blobs.has(id) && S.meta[id]);
   for (const id of Object.keys(S.meta)) if (!blobs.has(id)) { delete S.meta[id]; delete S.assign[id]; }
+  S.order.forEach((id, i) => { if (S.meta[id].n == null) S.meta[id].n = S.seq + i; });   // older sessions: keep their order as "added"
+  for (const id of S.order) S.seq = Math.max(S.seq, S.meta[id].n + 1);
+  sortOrder();
   save(); render();
 })();
 </script>

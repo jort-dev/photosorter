@@ -25,7 +25,7 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 
 ## Architecture (inside photosorter.html)
 - **Storage:** IndexedDB `photosorter` (version 2): store `files` (records `{id, blob, meta}`) and store `thumbs` (`{id, blob}`, cached grid thumbnails).
-  UI state in `localStorage['photosorter:v1']` (object `S`: order, meta, assign, folders, index, view, filter, history, root, videoMuted, script options).
+  UI state in `localStorage['photosorter:v1']` (object `S`: order, meta, assign, folders, index, view, filter, history, root, videoMuted, script options, sort, seq).
 - **Sort memory:** `localStorage['photosorter:memory']` maps `name|size|lastModified` → folder name. It's written by `remember()` on "Start over" and survives it.
   `addFiles()` → `offerRestore()` asks "Restore previous sorting?" when re-added files match, and recreates missing folders by name.
   On boot, IndexedDB is the source of truth: ids without a blob are dropped, orphan blobs are re-added.
@@ -33,6 +33,12 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   The export scripts assume they run inside that folder.
 - **Views:** `viewer` (one item + folder "dock") and `grid` (thumbnails, filter chips). **Escape** toggles between them (unless a menu or dialog is open).
   `S.index === S.order.length` is the "end card" (summary / export).
+- **Order:** `S.order` is always kept sorted by `S.sort = {by, dir}`, so the viewer, grid and everything else just follow `S.order`. `sortOrder()` re-sorts it in place and keeps `S.index` on the same item.
+  It runs on boot, after `addFiles()` (new files slot into place), and on `setSort()`.
+  The options (`SORTS`) are: name (natural, like Explorer: `Intl.Collator` numeric and case-insensitive on `meta.path`), date taken, date modified, size, type (photos before videos, then extension), and order added (`meta.n`, from the `S.seq` counter).
+  Ties are broken by name, then by `meta.n`.
+  Date taken is `meta.taken`, read once by `readDates()` and only when that sort is used. For JPEGs it comes from EXIF DateTimeOriginal → DateTimeDigitized → IFD0 DateTime, parsed as local time. For MP4/MOV it's the `mvhd` creation time; the reader walks the top-level box headers, so `moov` can be at the start or the end of the file. If neither is found it's `null`, and the file's modified date is used.
+  UI: the sort button at the right of the grid filter bar and "Order" in the ⋯ menu both open the `#sortMenu` popover (`p._anchor` sets where it's positioned).
 - **Grid interactions:** hover a tile and press a hotkey to sort it. **Hold** the hotkey (or Del) and sweep the mouse to "paint" every tile you pass (`paint` state, ended on keyup or window blur).
   While painting, tiles that drop out of the active filter only get the `.leaving` class; they're removed in `flushLeaving()` after the key is released, so the layout doesn't shift under the cursor.
   Hovering plays videos, and motion photos with a `live` badge, muted and looping. `motionOf(id)` finds the video part:
@@ -78,4 +84,5 @@ Previous runs checked: upload → sort with keys → undo → reload persistence
 Media test files: headless Chrome's MediaRecorder produces **empty MP4s**, so make test MP4s with ffmpeg (installed via winget), e.g. `ffmpeg -f lavfi -i testsrc2=size=320x240:rate=30:duration=2 -c:v libx264 -pix_fmt yuv420p clip.mp4`.
 Test-file recipes live in the test scripts. To fake an EXIF thumbnail: an APP1 `Exif\0\0` TIFF with IFD0 (0x0112 orientation) and IFD1 (0x0201/0x0202 → the thumb JPEG). To fake a Samsung motion photo: the JPEG, then the block `[u16 0][u16 type][u32 nameLen]"MotionPhoto_Data"<mp4>`, then `SEFH` dir `[ver][count][u16 0][u16 type][u32 offsetBackFromSEFH][u32 len]`, then `[u32 dirSize]"SEFT"`.
 To validate ZIPs, use Python `zipfile` and the OPFS trick (mock `showSaveFilePicker` to return an OPFS file handle; this needs http://, not file://).
+Fake EXIF dates: IFD0 tag 0x8769 → Exif IFD with 0x9003 (ASCII `YYYY:MM:DD HH:MM:SS\0`). Video dates: `ffmpeg -i clip.mp4 -c copy [-movflags +faststart] -metadata creation_time=2021-05-01T10:00:00Z out.mp4`.
 For a fake Google motion photo: JPEG + an APP1 XMP segment with `Container:Item Item:Semantic="MotionPhoto" Item:Length=<mp4 size>`, with the MP4 appended.
