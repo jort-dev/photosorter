@@ -88,6 +88,13 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .card .ph{width:100%;height:100%;border-radius:6px;background:linear-gradient(160deg,#dff2e4,#b8e2c4);position:relative;overflow:hidden}
 .art .card .ph::before{content:"";position:absolute;left:-10%;bottom:-20%;width:70%;height:70%;background:var(--accent);opacity:.55;transform:rotate(45deg)}
 .art .card .ph::after{content:"";position:absolute;right:16%;top:18%;width:12px;height:12px;border-radius:50%;background:#fff}
+.art .cardrow{position:relative}
+.art .bigkey{position:absolute;left:calc(100% + 18px);top:50%;margin-top:-19px;min-width:38px;height:38px;font-size:16px;border-radius:9px;
+  box-shadow:0 3px 0 var(--line);opacity:0;transition:transform .08s,box-shadow .08s,background .08s,color .08s,border-color .08s}
+.art .bigkey.press{transform:translateY(3px);box-shadow:0 0 0 var(--line);background:var(--accent);border-color:var(--accent);color:#fff}
+.art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
+.art .fold.armed .box kbd,.art .fold.hit .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
+.art .fold.armed .box{border-color:var(--accent)}
 .art .folders{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:720px}
 .art .fold{width:100px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);font-weight:600;border-radius:12px;padding:4px 0}
 .art .fold .nm{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -324,11 +331,11 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
   <section id="empty">
     <div class="hero">
       <div class="art">
-        <div class="card" id="artCard" aria-hidden="true"><div class="ph"></div></div>
+        <div class="cardrow" aria-hidden="true"><div class="card" id="artCard"><div class="ph"></div></div><kbd class="bigkey" id="artKey"></kbd></div>
         <div class="folders" id="artFolders"></div>
       </div>
       <h1>Sort photos into folders</h1>
-      <p>One keypress per photo. Everything stays on your computer.</p>
+      <p>Press a folder's key and the photo goes there. Everything stays on your computer.</p>
       <div class="row">
         <button class="btn btn-primary" data-pick="files"><span data-icon="image"></span>Choose photos</button>
         <button class="btn btn-ghost" data-pick="folder"><span data-icon="folder"></span>Choose folder</button>
@@ -853,26 +860,43 @@ function renderStart() {
 $('#artFolders').addEventListener('click', e => {
   const b = e.target.closest('.fold'); if (b) openFolder(b.dataset.edit || null);
 });
-let artRunning = false;
+let artRunning = false, artPick = null, artWake = null;
+// a folder key pressed on the start screen: send the card to that folder right away
+function artPress(fid) {
+  const f = document.querySelector(`#artFolders .fold[data-edit="${CSS.escape(fid)}"]`);
+  if (f) { artPick = f; $('#artCard').getAnimations().forEach(a => a.finish()); artWake?.(); }
+}
 async function startArt() {
   if (artRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   artRunning = true;
-  const card = $('#artCard'), wait = ms => new Promise(r => setTimeout(r, ms));
+  const card = $('#artCard'), key = $('#artKey');
+  const nap = ms => new Promise(r => { const t = setTimeout(r, ms); artWake = () => { clearTimeout(t); artWake = null; r(); }; });
   for (let i = 0; document.body.classList.contains('is-empty'); i++) {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
-    if (!folds.length) { await wait(500); continue; }
-    const f = folds[i % folds.length];
-    await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 350, easing: 'ease-out', fill: 'forwards'}).finished;
-    await wait(650);
+    if (!folds.length) { await nap(500); continue; }
+    await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: artPick ? 120 : 300, easing: 'ease-out', fill: 'forwards'}).finished;
+    if (!artPick) await nap(450);
+    const f = artPick?.isConnected ? artPick : folds[i % folds.length], picked = !!artPick; artPick = null;
     if (!f.isConnected) continue;
+    // show the key, "press" it, then the photo flies into the folder with the same key
+    const k = f.querySelector('kbd')?.textContent || '';
+    key.textContent = k;
+    if (k) {
+      f.classList.add('armed');
+      key.animate([{opacity: 0, transform: 'translateY(-4px)'}, {opacity: 1, transform: 'none'}], {duration: 180, fill: 'forwards'});
+      await nap(picked ? 120 : 420);
+      key.classList.add('press');
+    }
     const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
     await card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}],
-                       {duration: 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished;
-    f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
-    await wait(500);
+                       {duration: picked ? 450 : 700, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished;
+    key.classList.remove('press');
+    key.animate([{opacity: 1}, {opacity: 0}], {duration: 200, fill: 'forwards'});
+    f.classList.remove('armed'); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
+    await nap(artPick ? 0 : 450);
   }
-  card.getAnimations().forEach(x => x.cancel());
+  card.getAnimations().forEach(x => x.cancel()); key.getAnimations().forEach(x => x.cancel()); key.classList.remove('press');
   artRunning = false;
 }
 
@@ -1439,7 +1463,11 @@ function openHelp() {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select,[contenteditable]')) return;
   if (document.querySelector('dialog[open]')) return;
-  if (!S.order.length) return;
+  if (!S.order.length) {   // start screen: pressing a folder key demonstrates sorting
+    const f = !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && S.folders.find(f => f.key && f.key === e.key.toLowerCase());
+    if (f) { e.preventDefault(); artPress(f.id); }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
