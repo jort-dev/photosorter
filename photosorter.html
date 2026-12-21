@@ -94,7 +94,6 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .kb .mk.on{font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;display:grid;place-items:center;
   background:#fff;border-color:#d5d9dd;box-shadow:0 2px 0 #d5d9dd;color:var(--ink-2);cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s,color .12s,border-color .12s}
 .art .kb .mk.on:hover{border-color:var(--accent)}
-.art .kb .mk.armed{border-color:var(--accent);color:var(--accent);box-shadow:0 2px 0 var(--accent)}
 .art .kb .mk.press{transform:translateY(2px);box-shadow:0 0 0 transparent;background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
 .art .fold.armed .box kbd,.art .fold.hit .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -916,13 +915,12 @@ async function startArt() {
     if (!f.isConnected) continue;
     unarm();
     if (picked) await show(0);   // a keypress: the photo is there at once and goes straight to the folder
-    // the folder's key lights up and is pressed on the mini keyboard (the key itself stays put), then the photo flies in
+    // the folder's key goes fully down on the mini keyboard in one step (no half-pressed stage; the key itself stays put),
+    // the folder's own key lights up with it, then the photo flies in
     const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`);
     if (mk) {
-      mk.classList.add('armed'); f.classList.add('armed');
-      if (!picked) { await nap(450); if (artPick) continue; }
-      mk.classList.add('press');
-      if (!picked) { await nap(160); if (artPick) continue; }
+      mk.classList.add('armed', 'press'); f.classList.add('armed');
+      if (!picked) { await nap(250); if (artPick) continue; }
     }
     const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
