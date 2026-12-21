@@ -96,8 +96,6 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .kb .mk.on:hover{border-color:var(--accent)}
 .art .kb .mk.armed{border-color:var(--accent);color:var(--accent);box-shadow:0 2px 0 var(--accent)}
 .art .kb .mk.press{transform:translateY(2px);box-shadow:0 0 0 transparent;background:var(--accent);border-color:var(--accent);color:#fff}
-.keyghost{position:fixed;z-index:50;pointer-events:none;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:var(--accent);color:#fff;
-  font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;box-shadow:0 4px 12px rgba(50,168,82,.35)}
 .art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
 .art .fold.armed .box kbd,.art .fold.hit .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold.armed .box{border-color:var(--accent)}
@@ -896,52 +894,47 @@ addEventListener('pointerdown', stopAuto, true); addEventListener('keydown', sto
 // a folder key pressed on the start screen: send the card to that folder right away
 function artPress(fid) {
   const f = document.querySelector(`#artFolders .fold[data-edit="${CSS.escape(fid)}"]`);
-  if (f) { artPick = f; $('#artCard').getAnimations().forEach(a => a.finish()); document.querySelectorAll('.keyghost').forEach(g => g.getAnimations().forEach(a => a.finish())); artWake?.(); }
+  if (f) { artPick = f; $('#artCard').getAnimations().forEach(a => a.cancel()); artWake?.(); }   // break off whatever is playing
 }
 async function startArt() {
   if (artRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   artRunning = true;
-  const card = $('#artCard');
+  const card = $('#artCard'), live = () => document.body.classList.contains('is-empty');
   const nap = ms => new Promise(r => { const t = setTimeout(r, ms); artWake = () => { clearTimeout(t); artWake = null; r(); }; });
-  for (let i = 0; document.body.classList.contains('is-empty'); i++) {
+  const show = ms => card.animate([{opacity: ms ? 0 : 1, transform: ms ? 'translateY(-6px)' : 'none'}, {opacity: 1, transform: 'none'}],
+                                  {duration: ms, easing: 'ease-out', fill: 'forwards'}).finished.catch(() => {});
+  const unarm = () => document.querySelectorAll('#artKeys .armed, #artFolders .armed').forEach(e => e.classList.remove('armed', 'press'));
+  for (let i = 0; live(); i++) {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
     if (!folds.length) { await nap(500); continue; }
-    await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: artPick ? 120 : 300, easing: 'ease-out', fill: 'forwards'}).finished;
-    if (!artPick) await nap(500);
-    while (!artAuto && !artPick && document.body.classList.contains('is-empty')) await nap(1e9);   // idle: wait for a folder key
-    if (!document.body.classList.contains('is-empty')) break;
-    const f = artPick?.isConnected ? artPick : folds[i % folds.length], picked = !!artPick; artPick = null;
+    if (!artPick) {
+      await show(300);
+      if (!artPick) await nap(500);
+      while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
+      if (!live()) break;
+    }
+    const picked = !!artPick, f = picked && artPick.isConnected ? artPick : folds[i % folds.length]; artPick = null;
     if (!f.isConnected) continue;
-    // highlight the folder's key on the mini keyboard, press it, then key + photo travel into the folder
-    const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`), fk = f.querySelector('.box kbd');
-    let ghost = null;
+    unarm();
+    if (picked) await show(0);   // a keypress: the photo is there at once and goes straight to the folder
+    // the folder's key lights up and is pressed on the mini keyboard (the key itself stays put), then the photo flies in
+    const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`);
     if (mk) {
       mk.classList.add('armed'); f.classList.add('armed');
-      await nap(picked ? 60 : 450);
+      if (!picked) { await nap(450); if (artPick) continue; }
       mk.classList.add('press');
-      await nap(picked ? 80 : 160);
-      const m = mk.getBoundingClientRect();
-      ghost = document.createElement('div'); ghost.className = 'keyghost'; ghost.textContent = mk.textContent;
-      ghost.style.left = m.left + 'px'; ghost.style.top = m.top + 'px';
-      document.body.append(ghost);
+      if (!picked) { await nap(160); if (artPick) continue; }
     }
-    const dur = picked ? 450 : 750, ease = 'cubic-bezier(.5,0,.3,1)';
     const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    const flights = [card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: ease, fill: 'forwards'}).finished];
-    if (ghost && fk) {
-      const m = ghost.getBoundingClientRect(), t = fk.getBoundingClientRect(), sc = t.width / m.width;
-      const gx = t.left + t.width / 2 - (m.left + m.width / 2), gy = t.top + t.height / 2 - (m.top + m.height / 2);
-      flights.push(ghost.animate([{transform: 'none'}, {transform: `translate(${gx}px,${gy}px) scale(${sc})`}], {duration: dur, easing: ease, fill: 'forwards'}).finished);
-    }
-    await Promise.all(flights).catch(() => {});
-    ghost?.remove();
-    mk?.classList.remove('armed', 'press');
-    f.classList.remove('armed'); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
-    await nap(artPick ? 0 : 450);
+    let landed = true;
+    await card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}],
+                       {duration: picked ? 420 : 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished.catch(() => landed = false);
+    if (!landed) continue;   // cut short by a keypress
+    unarm(); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
+    if (!artPick) await nap(450);
   }
-  card.getAnimations().forEach(x => x.cancel());
-  document.querySelectorAll('.keyghost').forEach(g => g.remove());
+  card.getAnimations().forEach(x => x.cancel()); unarm();
   artRunning = false;
 }
 
