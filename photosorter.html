@@ -853,6 +853,7 @@ function render() {
   if (S.index > S.order.length) S.index = S.order.length;
   renderChrome();
   if (!has) return renderStart();
+  artWake?.();   // let an idle start-screen demo loop exit
   if (S.view === 'grid') renderGrid(); else renderStage();
 }
 
@@ -888,6 +889,10 @@ function renderMiniKeyboard() {
 }
 $('#artKeys').addEventListener('click', e => { const k = e.target.closest('.mk.on'); if (k) artPress(k.dataset.f); });
 let artRunning = false, artPick = null, artWake = null;
+// the demo loops on its own only until the user clicks or presses a key; after that it only runs when they press a folder key
+let artAuto = true;
+const stopAuto = () => { artAuto = false; removeEventListener('pointerdown', stopAuto, true); removeEventListener('keydown', stopAuto, true); };
+addEventListener('pointerdown', stopAuto, true); addEventListener('keydown', stopAuto, true);
 // a folder key pressed on the start screen: send the card to that folder right away
 function artPress(fid) {
   const f = document.querySelector(`#artFolders .fold[data-edit="${CSS.escape(fid)}"]`);
@@ -903,6 +908,8 @@ async function startArt() {
     if (!folds.length) { await nap(500); continue; }
     await card.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: artPick ? 120 : 300, easing: 'ease-out', fill: 'forwards'}).finished;
     if (!artPick) await nap(500);
+    while (!artAuto && !artPick && document.body.classList.contains('is-empty')) await nap(1e9);   // idle: wait for a folder key
+    if (!document.body.classList.contains('is-empty')) break;
     const f = artPick?.isConnected ? artPick : folds[i % folds.length], picked = !!artPick; artPick = null;
     if (!f.isConnected) continue;
     // highlight the folder's key on the mini keyboard, press it, then key + photo travel into the folder
