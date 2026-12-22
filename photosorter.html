@@ -239,9 +239,9 @@ body[data-view=grid] #grid{display:block}
 .menu button .ck{width:16px;height:16px;flex:none;opacity:0;color:var(--accent)}
 .menu button.on .ck{opacity:1}
 .menu button.on{color:var(--ink);font-weight:600}
-#pairMenu.on{font-weight:400;color:var(--ink-2)}
-#pairMenu .ck{width:20px;display:grid;place-items:center}
-#pairMenu .ck .i{width:16px;height:16px}
+.menu .opt.on{font-weight:400;color:var(--ink-2)}
+.menu .opt .ck{width:20px;display:grid;place-items:center}
+.menu .opt .ck .i{width:16px;height:16px}
 .menu button small{margin-left:auto;color:var(--muted);font-size:12px}
 
 /* ---------- dialogs ---------- */
@@ -399,12 +399,14 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 <div class="menu" popover id="moreMenu">
   <button data-pick="files"><span data-icon="plus"></span>Add photos &amp; videos</button>
   <button data-pick="folder"><span data-icon="folder"></span>Add from folder</button>
-  <button id="pairMenu"><span class="ck"><span data-icon="check"></span></span>Keep Live Photo videos with photo</button>
   <button id="orderMenu" class="full"><span data-icon="sort"></span>Order<small id="orderLbl"></small></button>
   <hr>
   <button id="undoMenu" class="full"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
   <button id="helpMenu"><span data-icon="keyboard"></span>Shortcuts<kbd>?</kbd></button>
   <button id="aboutMenu"><span data-icon="info"></span>About</button>
+  <hr>
+  <button id="pairMenu" class="opt"><span class="ck"><span data-icon="check"></span></span>Keep Live Photo videos with photo</button>
+  <button id="soundMenu" class="opt"><span class="ck"><span data-icon="check"></span></span>Play video sound</button>
   <hr class="full">
   <button id="clearMenu" class="full"><span data-icon="x"></span>Clear sorting</button>
   <button id="resetMenu" class="danger full"><span data-icon="trash"></span>Start over</button>
@@ -593,12 +595,14 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, liveAlways: false, pairLive: true, hidden: {}, sort: {by: 'name', dir: 1}, seq: 0,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, liveAlways: false, pairLive: true, hidden: {}, sort: {by: 'name', dir: 1}, seq: 0,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
-delete S.muted;   // old setting (videos used to start muted)
+delete S.muted; delete S.videoMuted;   // old settings
+// video sound: off on every page load (not saved); switch it on in the ⋯ menu or with a video's own volume control
+let soundOn = false;
 
 // Sort memory: survives "Start over", so re-adding the exact same files can restore their folders.
 const MEM = 'photosorter:memory';
@@ -1086,7 +1090,7 @@ function mediaEl(id) {
     const v = document.createElement('video');
     Object.assign(v, {src: url(id), controls: true, loop: true, muted: true, playsInline: true, preload: 'auto'});
     // remember the user's own mute/unmute choice, but not the forced mutes below
-    v.onvolumechange = () => { if (v._forced) { v._forced = false; return; } if (v.isConnected) { S.videoMuted = v.muted; save(); } };
+    v.onvolumechange = () => { if (v._forced) { v._forced = false; return; } if (v.isConnected) soundOn = !v.muted; };
     v.onerror = () => fail(v);
     return v;
   }
@@ -1153,11 +1157,11 @@ function renderStage() {
 function playStageVideo(v, restart) {
   if (S.view !== 'viewer' || !v.isConnected) return;
   if (restart) v.currentTime = 0;
-  if (v.muted !== S.videoMuted) { v._forced = true; v.muted = S.videoMuted; }
+  if (v.muted !== !soundOn) { v._forced = true; v.muted = !soundOn; }
   v.play().catch(() => {
     if (v.muted) return;
     v._forced = true; v.muted = true; v.play().catch(() => {});
-    const unmute = () => { if (v.isConnected && S.view === 'viewer' && v.muted && !S.videoMuted) { v._forced = true; v.muted = false; } };
+    const unmute = () => { if (v.isConnected && S.view === 'viewer' && v.muted && soundOn) { v._forced = true; v.muted = false; } };
     addEventListener('pointerdown', unmute, {once: true, capture: true});
     addEventListener('keydown', unmute, {once: true, capture: true});
   });
@@ -1187,7 +1191,7 @@ function layoutLive() {
 new ResizeObserver(layoutLive).observe($('#stage'));
 function playLive() {
   if (liveBox.hidden) return;
-  liveVid.currentTime = 0; liveVid.muted = !!S.videoMuted;
+  liveVid.currentTime = 0; liveVid.muted = !soundOn;
   liveBox.classList.add('playing');
   liveVid.play().catch(() => { liveVid.muted = true; liveVid.play().catch(() => {}); });   // no sound allowed yet: play muted
 }
@@ -1598,7 +1602,15 @@ $('#moreMenu').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   $('#orderLbl').textContent = SORTS[S.sort.by][0];
   $('#pairMenu').classList.toggle('on', !!S.pairLive);
+  $('#soundMenu').classList.toggle('on', soundOn);
 });
+$('#soundMenu').onclick = () => {
+  $('#moreMenu').hidePopover();
+  soundOn = !soundOn;
+  const v = $('#stage > video'); if (v && v.muted !== !soundOn) { v._forced = true; v.muted = !soundOn; }
+  if (!liveVid.paused) liveVid.muted = !soundOn;
+  toast(soundOn ? 'Video sound on' : 'Video sound off');
+};
 $('#pairMenu').onclick = () => {
   $('#moreMenu').hidePopover();
   S.pairLive = !S.pairLive;
