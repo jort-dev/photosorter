@@ -906,7 +906,7 @@ async function startArt() {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
     if (!folds.length) { await nap(500); continue; }
     if (!artPick) {
-      await show(300);
+      await show(200);
       if (!artPick) await nap(500);
       while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
       if (!live()) break;
@@ -929,7 +929,7 @@ async function startArt() {
                        {duration: picked ? 420 : 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished.catch(() => landed = false);
     if (!landed) continue;   // cut short by a keypress
     unarm(); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
-    if (!artPick) await nap(450);
+    if (!artPick) await nap(80);   // the next photo appears almost right after the landing
   }
   card.getAnimations().forEach(x => x.cancel()); unarm();
   artRunning = false;
