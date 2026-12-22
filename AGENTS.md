@@ -3,9 +3,9 @@
 Guidance for AI agents (and humans) working on this project. Keep this file up to date when something relevant changes.
 
 ## Workflow rules
-- **Git:** after every prompt/task, `git add -A` and `git commit` with a descriptive message.
+- **Git:** after every prompt/task, `git add -A`, `git commit` with a descriptive message, and `git push` (see below).
   Remote: GitHub `jort-dev/photosorter` (public), branch `main`, published with GitHub Pages at https://jort-dev.github.io/photosorter/ ("deploy from branch", `main` / root).
-  **Push only when the user asks for it**; committing locally stays the default.
+  **After every change: `git add -A`, `git commit`, then `git push`.** Pushing to `main` redeploys GitHub Pages automatically (the "deploy from branch" build runs on every push), so the live site follows within a minute or two.
 - `index.html` only redirects to `photosorter.html`, so the Pages root URL opens the app. The app itself stays the single file `photosorter.html`.
 - `prompt.txt` holds the original product requirements. Read it before making product decisions.
 - Update this file when architecture, conventions or decisions change.
