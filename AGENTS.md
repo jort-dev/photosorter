@@ -3,7 +3,10 @@
 Guidance for AI agents (and humans) working on this project. Keep this file up to date when something relevant changes.
 
 ## Workflow rules
-- **Git:** this folder is a git repo. After every prompt/task, `git add -A` and `git commit` with a descriptive message. **No remote** for now — don't add one or push.
+- **Git:** after every prompt/task, `git add -A` and `git commit` with a descriptive message.
+  Remote: GitHub `jort-dev/photosorter` (public), branch `main`, published with GitHub Pages at https://jort-dev.github.io/photosorter/ ("deploy from branch", `main` / root).
+  **Push only when the user asks for it**; committing locally stays the default.
+- `index.html` only redirects to `photosorter.html`, so the Pages root URL opens the app. The app itself stays the single file `photosorter.html`.
 - `prompt.txt` holds the original product requirements. Read it before making product decisions.
 - Update this file when architecture, conventions or decisions change.
 
@@ -20,6 +23,7 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 
 ## Files
 - `photosorter.html` — the whole app (CSS in `<style>`, JS in one `<script>`, favicon inlined as a data-URI SVG).
+- `index.html` — redirect to `photosorter.html` (for the GitHub Pages root URL).
 - `favicon.svg` — standalone copy of the favicon (keep in sync with the inline one in the `<head>` and the `.brand` logo).
 - `prompt.txt` — requirements. `AGENTS.md` — this file.
 
