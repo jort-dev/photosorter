@@ -897,41 +897,49 @@ function artPress(fid) {
 async function startArt() {
   if (artRunning || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   artRunning = true;
-  const card = $('#artCard'), live = () => document.body.classList.contains('is-empty');
+  const card = $('#artCard'), art = $('.art'), live = () => document.body.classList.contains('is-empty');
   const nap = ms => new Promise(r => { const t = setTimeout(r, ms); artWake = () => { clearTimeout(t); artWake = null; r(); }; });
   const show = ms => card.animate([{opacity: ms ? 0 : 1, transform: ms ? 'translateY(-6px)' : 'none'}, {opacity: 1, transform: 'none'}],
                                   {duration: ms, easing: 'ease-out', fill: 'forwards'}).finished.catch(() => {});
-  const unarm = () => document.querySelectorAll('#artKeys .armed, #artFolders .armed').forEach(e => e.classList.remove('armed', 'press'));
+  // the photo that was sent flies as a copy, so the next photo can appear while it's still on its way (2+ photos on screen)
+  const launch = (f, mk, dur) => {
+    const r = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
+    const g = card.cloneNode(true); g.removeAttribute('id'); g.classList.add('flying');
+    Object.assign(g.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, opacity: 1, zIndex: 5});
+    art.append(g);
+    card.getAnimations().forEach(x => x.cancel());   // the original is now empty, ready for the next photo
+    const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
+    setTimeout(() => mk?.classList.remove('armed', 'press'), 180);
+    g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
+      .finished.catch(() => {}).then(() => {
+        g.remove(); f.classList.remove('armed');
+        f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
+      });
+  };
   for (let i = 0; live(); i++) {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
     if (!folds.length) { await nap(500); continue; }
     if (!artPick) {
-      await show(200);
-      if (!artPick) await nap(500);
+      await show(180);
+      if (!artPick) await nap(380);
       while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
       if (!live()) break;
     }
     const picked = !!artPick, f = picked && artPick.isConnected ? artPick : folds[i % folds.length]; artPick = null;
     if (!f.isConnected) continue;
-    unarm();
     if (picked) await show(0);   // a keypress: the photo is there at once and goes straight to the folder
-    // the folder's key goes fully down on the mini keyboard in one step (no half-pressed stage; the key itself stays put),
-    // the folder's own key lights up with it, then the photo flies in
+    // the folder's key goes fully down on the mini keyboard (the key itself stays put), the folder's key lights up, the photo flies in
     const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`);
+    document.querySelectorAll('#artKeys .press').forEach(e => e.classList.remove('armed', 'press'));
     if (mk) {
       mk.classList.add('armed', 'press'); f.classList.add('armed');
-      if (!picked) { await nap(250); if (artPick) continue; }
+      if (!picked) { await nap(220); if (artPick) { f.classList.remove('armed'); continue; } }
     }
-    const a = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    let landed = true;
-    await card.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}],
-                       {duration: picked ? 420 : 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'}).finished.catch(() => landed = false);
-    if (!landed) continue;   // cut short by a keypress
-    unarm(); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
-    if (!artPick) await nap(80);   // the next photo appears almost right after the landing
+    launch(f, mk, picked ? 420 : 700);
   }
-  card.getAnimations().forEach(x => x.cancel()); unarm();
+  card.getAnimations().forEach(x => x.cancel());
+  document.querySelectorAll('.art .flying').forEach(g => g.remove());
+  document.querySelectorAll('#artKeys .press, #artFolders .armed').forEach(e => e.classList.remove('armed', 'press'));
   artRunning = false;
 }
 
