@@ -1173,13 +1173,16 @@ let liveId = null;
 const liveBox = $('#liveBox'), liveVid = liveBox.querySelector('.lv'), liveBadge = $('#liveBadge');
 async function showLive(id) {
   liveId = id; stopLive(); liveBox.hidden = true;
+  liveRO.disconnect(); liveRO.observe($('#stage'));
   liveBadge.classList.toggle('on', !!S.liveAlways);
   if (!id) return;
   const blob = await motionOf(id);
   if (liveId !== id || !blob || S.view !== 'viewer') return;
   if (!motionUrls.has(id)) motionUrls.set(id, URL.createObjectURL(blob));
   liveVid.src = motionUrls.get(id);
-  liveBox.hidden = false; layoutLive();
+  liveBox.hidden = false;
+  const img = $('#stage > img'); if (img) liveRO.observe(img);
+  layoutLive();
   if (S.liveAlways) playLive();
 }
 // the box sits exactly over the photo (the photo is scaled to fit, so measure it)
@@ -1189,7 +1192,9 @@ function layoutLive() {
   const r = img.getBoundingClientRect(), v = $('#viewer').getBoundingClientRect();
   Object.assign(liveBox.style, {left: r.left - v.left + 'px', top: r.top - v.top + 'px', width: r.width + 'px', height: r.height + 'px'});
 }
-new ResizeObserver(layoutLive).observe($('#stage'));
+// follow the photo's own size: it can still be loading (0×0) when the badge is set up, e.g. when coming from the grid
+const liveRO = new ResizeObserver(layoutLive);
+liveRO.observe($('#stage'));
 function playLive() {
   if (liveBox.hidden) return;
   liveVid.currentTime = 0; liveVid.muted = !S.sound;

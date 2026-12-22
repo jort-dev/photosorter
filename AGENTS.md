@@ -36,7 +36,7 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 - **Clear sorting** (⋯ menu): it unassigns everything but keeps the files and folders. It pushes one batch history entry, `{all: {...S.assign}}`, so a single Undo restores it all.
 - **Export script platforms:** the language toggle is labelled by OS, "Windows" (PowerShell .ps1) and "Mac / Linux" (Bash .sh), and the run hint starts with the OS.
 - **Live photos in the viewer:** when `motionOf(id)` finds a motion part, an Apple-style **LIVE** badge (`#liveBadge`: concentric-circle icon plus "LIVE" on a dark frosted pill) sits in the photo's top-right corner.
-  `#liveBox` is laid over the scaled `<img>` by measuring it (`layoutLive()`, with a ResizeObserver on the stage) and holds the motion `<video>`.
+  `#liveBox` is laid over the scaled `<img>` by measuring it (`layoutLive()`). A ResizeObserver watches the stage **and the current img**, because the img can still be 0×0 (not loaded) when the badge is set up, e.g. right after clicking a tile in the grid and holds the motion `<video>`.
   Hovering the badge plays it, looping, with sound only if `S.sound`, and a muted fallback. Clicking toggles `S.liveAlways` (persisted), which autoplays every live photo when it's shown.
   The badge turns Apple yellow `#ffd60a` while hovered or while always-play is on. It's paused in grid view. `preloadAround()` pre-detects the next photos so the badge shows at once.
 - **Live Photo pairs** (⋯ → "Keep Live Photo videos with photo", `S.pairLive`, default on): `pairLivePhotos()` takes each `.MOV` that has a photo with the same path stem out of `S.order` into `S.hidden` (`movId → photoId`). It isn't shown, counted or sorted on its own.
