@@ -125,6 +125,17 @@ body[data-view=grid] #viewer{display:none}
   box-shadow:var(--shadow);background:var(--soft);display:block;min-width:0;min-height:0;
 }
 .stage>video{background:#000}
+/* live / motion photos: Apple-style LIVE badge in the photo's top-right corner; hover plays, click = always play */
+.livebox{position:absolute;pointer-events:none;border-radius:var(--r-sm);overflow:hidden;z-index:2}
+.livebox[hidden]{display:none}
+.livebox .lv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s;background:transparent}
+.livebox.playing .lv{opacity:1}
+.livebadge{position:absolute;top:10px;right:10px;pointer-events:auto;height:24px;padding:0 9px 0 6px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;
+  background:rgba(30,30,30,.42);backdrop-filter:blur(8px) saturate(1.4);-webkit-backdrop-filter:blur(8px);color:#fff;
+  font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.06em;transition:color .12s,background .12s}
+.livebadge svg{width:16px;height:16px}
+.livebadge:hover,.livebadge.on{color:#ffd60a}   /* Apple's system yellow */
+.livebadge:hover{background:rgba(30,30,30,.55)}
 /* photos/videos switch with no animation at all: the next item is simply there */
 @keyframes enterN{from{opacity:0;transform:translateY(6px)}}
 .nav{width:48px;height:48px;margin:auto;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);opacity:0;transition:opacity .2s,background .15s}
@@ -366,6 +377,10 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     <button class="nav" id="prevBtn" aria-label="Previous"></button>
     <div class="stage" id="stage"></div>
     <button class="nav" id="nextBtn" aria-label="Next"></button>
+    <div class="livebox" id="liveBox" hidden>
+      <video class="lv" playsinline loop></video>
+      <button class="livebadge" id="liveBadge" aria-label="Live photo: hover to play, click to always play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="0.01 2.75"/></svg>LIVE</button>
+    </div>
     <div class="caption" id="caption"><span class="name"></span><span class="meta"></span></div>
   </section>
 
@@ -432,7 +447,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     <div class="dlg-head"><h3>About</h3><button class="icon-btn" data-close aria-label="Close"></button></div>
     <p>Developed by Jort.</p>
     <p>The reason I developed this app is simply because I could not find an existing program which allows you to manually sort images with hotkeys.</p>
-    <p>First version without AI: <a class="lnk" href="https://github.com/jort-dev/snapsort" target="_blank" rel="noopener">GitHub</a></p>
+    <p>First handmade version, without AI: <a class="lnk" href="https://github.com/jort-dev/snapsort" target="_blank" rel="noopener">GitHub</a></p>
     <p>If you have more money than you need, and appreciate this tool, a donation would really excite me!</p>
     <div class="donate">
       <div class="don-row"><span class="don-l">Bitcoin</span><code id="btcAddr">bc1q8q9pt8c5uz92t7r0ltjmzzft9eulvey5cqghxx</code><button class="icon-btn" id="copyBtc" data-tip="Copy address"><span data-icon="copy"></span></button></div>
@@ -574,7 +589,7 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, sort: {by: 'name', dir: 1}, seq: 0,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, liveAlways: false, sort: {by: 'name', dir: 1}, seq: 0,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
@@ -1056,6 +1071,7 @@ function preloadAround() {
   const keep = new Set(want.filter(id => id && blobs.has(id)));
   for (const [id, el] of pre) if (!keep.has(id)) { pre.delete(id); if (el.tagName === 'VIDEO') { el.removeAttribute('src'); el.load(); } }
   for (const id of keep) if (!pre.has(id)) pre.set(id, mediaEl(id));
+  for (const id of keep) if (!isVideo(S.meta[id])) motionOf(id);   // so the LIVE badge of the next photos shows at once
 }
 function noPreview(m) {
   const d = document.createElement('div'); d.className = 'nopreview';
@@ -1077,6 +1093,7 @@ function renderStage() {
     if (id) el.dataset.id = id;
     stage.replaceChildren(el);
     if (el.tagName === 'VIDEO') playStageVideo(el, el !== out);   // same item (back from grid): resume, don't restart
+    showLive(id && el.tagName === 'IMG' ? id : null);
     preloadAround();
   }
   $('#prevBtn').disabled = S.index <= 0;
@@ -1104,6 +1121,45 @@ function playStageVideo(v, restart) {
     addEventListener('keydown', unmute, {once: true, capture: true});
   });
 }
+
+// ---------- live photos in the viewer ----------
+let liveId = null;
+const liveBox = $('#liveBox'), liveVid = liveBox.querySelector('.lv'), liveBadge = $('#liveBadge');
+async function showLive(id) {
+  liveId = id; stopLive(); liveBox.hidden = true;
+  liveBadge.classList.toggle('on', !!S.liveAlways);
+  if (!id) return;
+  const blob = await motionOf(id);
+  if (liveId !== id || !blob || S.view !== 'viewer') return;
+  if (!motionUrls.has(id)) motionUrls.set(id, URL.createObjectURL(blob));
+  liveVid.src = motionUrls.get(id);
+  liveBox.hidden = false; layoutLive();
+  if (S.liveAlways) playLive();
+}
+// the box sits exactly over the photo (the photo is scaled to fit, so measure it)
+function layoutLive() {
+  if (liveBox.hidden) return;
+  const img = $('#stage > img'); if (!img) { liveBox.hidden = true; return; }
+  const r = img.getBoundingClientRect(), v = $('#viewer').getBoundingClientRect();
+  Object.assign(liveBox.style, {left: r.left - v.left + 'px', top: r.top - v.top + 'px', width: r.width + 'px', height: r.height + 'px'});
+}
+new ResizeObserver(layoutLive).observe($('#stage'));
+function playLive() {
+  if (liveBox.hidden) return;
+  liveVid.currentTime = 0; liveVid.muted = !!S.videoMuted;
+  liveBox.classList.add('playing');
+  liveVid.play().catch(() => { liveVid.muted = true; liveVid.play().catch(() => {}); });   // no sound allowed yet: play muted
+}
+function stopLive() { liveVid.pause(); liveBox.classList.remove('playing'); }
+liveVid.onerror = () => { liveBox.hidden = true; };
+liveBadge.addEventListener('mouseenter', playLive);
+liveBadge.addEventListener('mouseleave', () => { if (!S.liveAlways) stopLive(); });
+liveBadge.addEventListener('click', () => {
+  S.liveAlways = !S.liveAlways; save();
+  liveBadge.classList.toggle('on', S.liveAlways);
+  if (S.liveAlways) playLive();
+  toast(S.liveAlways ? 'Live photos always play' : 'Live photos play on hover');
+});
 
 function endCard() {
   const {c, unsorted} = counts();
@@ -1136,7 +1192,7 @@ $('#nextBtn').onclick = () => go(S.index + 1, 'next');
 let hoverId = null, io;
 function setView(v) {
   S.view = v; save();
-  if (v === 'grid') $('#stage video')?.pause();   // no sound from the hidden viewer while the grid is open
+  if (v === 'grid') { $('#stage video')?.pause(); stopLive(); }   // no sound from the hidden viewer while the grid is open
   if (v === 'viewer') { $('#stage').dataset.key = ''; }
   render();
   if (v === 'grid') requestAnimationFrame(() => document.querySelector('.tile.cur')?.scrollIntoView({block: 'center'}));
