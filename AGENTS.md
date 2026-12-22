@@ -81,6 +81,8 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   Dirtiness is captured on **pointerdown** (the press blurs the hotkey field and ends listening). The press must also *start* on the backdrop, so a text selection dragged outside doesn't close it. A dirty dialog gives a small shake instead.
 - Folder dialog hotkey: a keycap button (`#folderKey`) with a pencil badge. Clicking it starts listening (green pulsing ring + caret + "Press any key…"; no hint text otherwise). Escape cancels listening without closing the dialog. The value lives in `keyVal`.
 - `data-icon` replaces its element with the SVG, so never put classes on it: wrap it in a span instead.
+- ⋯ menu → **About** (`#aboutDlg`): the user's own text (developer, why the app exists, donation line) plus a Bitcoin address with a copy button and a Ko-fi link, taken from https://jort-dev.github.io/snapsort/. Deliberately **no PayPal**.
+- On the start screen the ⋯ menu is visible but shows only Add, Shortcuts and About. Items marked `.full` (Order, Undo, Clear sorting, Start over and their divider) are hidden while there are no files.
 - App icon: the user's "photo-pick" design, two tilted photo cards (an ✕ on the back one, a ✓ and a landscape on the front one) in solid `#32a852` on a transparent background. It's kept in sync in `favicon.svg` (the source), the `<link rel=icon>` data URI and the `.brand` SVG.
 - Keep the UI uncluttered: new features go behind the `⋯` menu, the export sheet, or a hover affordance.
 

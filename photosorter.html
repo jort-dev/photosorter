@@ -70,7 +70,8 @@ body:not(.is-empty) .bar{border-color:var(--line)}
 .progress .track{width:220px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
 .progress .fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s var(--ease)}
 .actions{display:flex;justify-content:flex-end;gap:4px}
-body.is-empty .center,body.is-empty .actions{visibility:hidden}
+body.is-empty .center,body.is-empty #exportBtn{visibility:hidden}
+body.is-empty #moreMenu .full{display:none}   /* start screen: only Add, Shortcuts, About */
 
 /* ---------- empty state ---------- */
 #empty{display:none;place-items:center;padding:24px}
@@ -237,6 +238,16 @@ dialog[open]{animation:dlg .2s var(--ease)}
 .dlg{padding:22px;width:380px;display:flex;flex-direction:column;gap:16px}
 .dlg h3{margin:0;font-size:16px}
 .dlg-head{display:flex;align-items:center;justify-content:space-between}
+.about{width:480px}
+.about p{margin:0;color:var(--ink-2);font-size:14px;line-height:1.55}
+.donate{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--soft)}
+.don-row{display:flex;align-items:center;gap:10px;min-height:32px;font-size:13px}
+.don-l{width:52px;flex:none;color:var(--muted);font-weight:600;font-size:12px}
+.don-row code{font:11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);word-break:break-all;flex:1;user-select:all}
+.don-row a{color:var(--accent-600);font-weight:600;text-decoration:none}
+.don-row a:hover{text-decoration:underline}
+.don-row .icon-btn{width:30px;height:30px;flex:none}
+.don-row .icon-btn .i{width:16px;height:16px}
 .dlg-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .dlg-foot .grow{margin-right:auto}
 .field{display:flex;gap:10px}
@@ -368,13 +379,14 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 <div class="menu" popover id="moreMenu">
   <button data-pick="files"><span data-icon="plus"></span>Add photos &amp; videos</button>
   <button data-pick="folder"><span data-icon="folder"></span>Add from folder</button>
-  <button id="orderMenu"><span data-icon="sort"></span>Order<small id="orderLbl"></small></button>
+  <button id="orderMenu" class="full"><span data-icon="sort"></span>Order<small id="orderLbl"></small></button>
   <hr>
-  <button id="undoMenu"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
+  <button id="undoMenu" class="full"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
   <button id="helpMenu"><span data-icon="keyboard"></span>Shortcuts<kbd>?</kbd></button>
-  <hr>
-  <button id="clearMenu"><span data-icon="x"></span>Clear sorting</button>
-  <button id="resetMenu" class="danger"><span data-icon="trash"></span>Start over</button>
+  <button id="aboutMenu"><span data-icon="info"></span>About</button>
+  <hr class="full">
+  <button id="clearMenu" class="full"><span data-icon="x"></span>Clear sorting</button>
+  <button id="resetMenu" class="danger full"><span data-icon="trash"></span>Start over</button>
 </div>
 
 <div class="menu" popover id="sortMenu"></div>
@@ -413,6 +425,19 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 </dialog>
 
 <!-- help -->
+<dialog id="aboutDlg">
+  <div class="dlg about">
+    <div class="dlg-head"><h3>About</h3><button class="icon-btn" data-close aria-label="Close"></button></div>
+    <p>Developed by Jort.</p>
+    <p>The reason I developed this app is simply because I could not find an existing program which allows you to manually sort images with hotkeys.</p>
+    <p>If you have more money than you need, and appreciate this tool, a donation would really excite me!</p>
+    <div class="donate">
+      <div class="don-row"><span class="don-l">Bitcoin</span><code id="btcAddr">bc1q8q9pt8c5uz92t7r0ltjmzzft9eulvey5cqghxx</code><button class="icon-btn" id="copyBtc" data-tip="Copy address"><span data-icon="copy"></span></button></div>
+      <div class="don-row"><span class="don-l">Ko-fi</span><a href="https://ko-fi.com/jort_dev" target="_blank" rel="noopener">Donate a 'coffee'</a></div>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="helpDlg">
   <div class="dlg">
     <div class="dlg-head"><h3>Shortcuts</h3><button class="icon-btn" data-close aria-label="Close"></button></div>
@@ -486,6 +511,7 @@ const ICONS = {
   pencil:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/>',
   terminal:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M13 15h3.5"/>',
   archive:'<rect x="3.5" y="4" width="17" height="4.5" rx="1.2"/><path d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-10M10 12.5h4"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
   keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
   sort:'<path d="M7.5 4v16M4 16.5L7.5 20l3.5-3.5M16.5 20V4M13 7.5L16.5 4 20 7.5"/>',
   play:'<path d="M8 5.5v13l10.5-6.5z"/>',
@@ -1470,6 +1496,11 @@ $('#sortMenu').addEventListener('click', async e => {
 $('#orderMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#sortMenu')._anchor = $('#moreBtn'); $('#sortMenu').showPopover(); };
 $('#moreMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') $('#orderLbl').textContent = SORTS[S.sort.by][0]; });
 $('#undoMenu').onclick = () => { $('#moreMenu').hidePopover(); undo(); };
+$('#aboutMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#aboutDlg').showModal(); };
+$('#copyBtc').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#btcAddr').textContent); toast('Address copied'); }
+  catch { getSelection().selectAllChildren($('#btcAddr')); toast('Press Ctrl+C to copy'); }
+};
 $('#helpMenu').onclick = () => { $('#moreMenu').hidePopover(); openHelp(); };
 $('#clearMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
