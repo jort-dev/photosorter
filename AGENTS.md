@@ -25,7 +25,7 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 
 ## Architecture (inside photosorter.html)
 - **Storage:** IndexedDB `photosorter` (version 2): store `files` (records `{id, blob, meta}`) and store `thumbs` (`{id, blob}`, cached grid thumbnails).
-  UI state in `localStorage['photosorter:v1']` (object `S`: order, meta, assign, folders, index, view, filter, history, root, liveAlways, pairLive, hidden, script options, sort, seq).
+  UI state in `localStorage['photosorter:v1']` (object `S`: order, meta, assign, folders, index, view, filter, history, root, sound, liveAlways, pairLive, hidden, script options, sort, seq).
 - **Sort memory:** `localStorage['photosorter:memory']` maps `name|size|lastModified` → folder name. It's written by `remember()` on "Start over" and survives it.
   `addFiles()` → `offerRestore()` asks "Restore previous sorting?" when re-added files match, and recreates missing folders by name.
   On boot, IndexedDB is the source of truth: ids without a blob are dropped, orphan blobs are re-added.
@@ -37,7 +37,7 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
 - **Export script platforms:** the language toggle is labelled by OS, "Windows" (PowerShell .ps1) and "Mac / Linux" (Bash .sh), and the run hint starts with the OS.
 - **Live photos in the viewer:** when `motionOf(id)` finds a motion part, an Apple-style **LIVE** badge (`#liveBadge`: concentric-circle icon plus "LIVE" on a dark frosted pill) sits in the photo's top-right corner.
   `#liveBox` is laid over the scaled `<img>` by measuring it (`layoutLive()`, with a ResizeObserver on the stage) and holds the motion `<video>`.
-  Hovering the badge plays it, looping, with sound only if `soundOn`, and a muted fallback. Clicking toggles `S.liveAlways` (persisted), which autoplays every live photo when it's shown.
+  Hovering the badge plays it, looping, with sound only if `S.sound`, and a muted fallback. Clicking toggles `S.liveAlways` (persisted), which autoplays every live photo when it's shown.
   The badge turns Apple yellow `#ffd60a` while hovered or while always-play is on. It's paused in grid view. `preloadAround()` pre-detects the next photos so the badge shows at once.
 - **Live Photo pairs** (⋯ → "Keep Live Photo videos with photo", `S.pairLive`, default on): `pairLivePhotos()` takes each `.MOV` that has a photo with the same path stem out of `S.order` into `S.hidden` (`movId → photoId`). It isn't shown, counted or sorted on its own.
   `plan()` adds it right after its photo, into the same folder, with the same base name (`IMG_1 (2).JPG` + `IMG_1 (2).MOV`). So the scripts, the undo script and the ZIP all move it along.
@@ -55,7 +55,9 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   an Apple Live Photo pair (same path stem, e.g. `IMG_1.JPG` + `IMG_1.MOV`), Google XMP (`MicroVideoOffset` / `Container:Item Semantic="MotionPhoto" Length`, counted from the end of the file), or Samsung's SEF trailer (`SEFH`…`SEFT` directory → `MotionPhoto_Data` block).
   **Performance rule:** detection reads only small byte ranges. A full-file scan is allowed only if XMP explicitly says `MotionPhoto="1"`/`MicroVideo="1"` with no usable offset
   (Pixel stills carry `MotionPhoto="0"`, and many Samsung photos have a SEF trailer: scanning those made the grid slow). Badge detection is queued (`pumpMotion`) and only runs when no thumbnails are waiting.
-- **Video sound:** **off by default and off again after every refresh**: `soundOn` is a plain variable and is deliberately not saved in `S`. It's switched on with ⋯ → "Play video sound", or with a video's own volume control (`onvolumechange`, ignoring the app's own `_forced` mutes). Stage videos and live photos follow it. Grid previews are always muted.
+- **Video sound:** `S.sound`, **saved** (off by default). It's switched with ⋯ → "Play video sound" or a video's own volume control. After a refresh Chrome blocks sound until the first click/keypress, so `playStageVideo()` starts muted and unmutes at that first interaction.
+  The app's own (un)mutes are counted in `v._forced` (a counter, not a boolean: several volumechange events can be queued, including the one from creating the element muted), so only real user changes update `S.sound`.
+- **Video controls vs hotkeys:** Chrome's built-in controls (seek bar, mute, volume) keep keyboard focus after a click and then **swallow key presses completely**: no keydown reaches the page, not even in the capture phase. So a `focusin` listener blurs any `<video>` right after it gets focus. The main keydown handler also runs in the capture phase and blurs a focused video. To test: the clip needs an audio track, otherwise Chrome disables the mute button (`ffmpeg ... -f lavfi -i sine=frequency=440:duration=3 ... -c:a aac`).
 - **⋯ menu layout:** Add, Add, Order │ Undo, Shortcuts, About │ settings section (`.opt` check items: "Keep Live Photo videos with photo", "Play video sound") │ Clear sorting, Start over. Each section is just a `<hr>` divider, with no header.
   `setView('grid')` pauses the viewer video. Grid hover previews are always muted.
 - **Sorting:** `assign(id, folderId)` records undo history `{id, prev}` and advances. Undo = Backspace / Ctrl+Z.

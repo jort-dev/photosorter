@@ -595,14 +595,13 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, liveAlways: false, pairLive: true, hidden: {}, sort: {by: 'name', dir: 1}, seq: 0,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, sound: false, liveAlways: false, pairLive: true, hidden: {}, sort: {by: 'name', dir: 1}, seq: 0,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
 delete S.muted; delete S.videoMuted;   // old settings
-// video sound: off on every page load (not saved); switch it on in the ⋯ menu or with a video's own volume control
-let soundOn = false;
+// video sound (S.sound, saved): off by default; switch it on in the ⋯ menu or with a video's own volume control
 
 // Sort memory: survives "Start over", so re-adding the exact same files can restore their folders.
 const MEM = 'photosorter:memory';
@@ -1088,9 +1087,11 @@ function mediaEl(id) {
   const fail = el => { el.dataset.err = 1; if (el.isConnected) el.replaceWith(noPreview(m)); };
   if (isVideo(m)) {
     const v = document.createElement('video');
+    v._forced = 1;   // the muted: true below fires a volumechange too; that's not the user
     Object.assign(v, {src: url(id), controls: true, loop: true, muted: true, playsInline: true, preload: 'auto'});
     // remember the user's own mute/unmute choice, but not the forced mutes below
-    v.onvolumechange = () => { if (v._forced) { v._forced = false; return; } if (v.isConnected) soundOn = !v.muted; };
+    v.onvolumechange = () => { if (v._forced) { v._forced--; return; }   // our own (un)mutes, counted: several can be queued
+    if (v.isConnected) { S.sound = !v.muted; save(); } };
     v.onerror = () => fail(v);
     return v;
   }
@@ -1157,11 +1158,11 @@ function renderStage() {
 function playStageVideo(v, restart) {
   if (S.view !== 'viewer' || !v.isConnected) return;
   if (restart) v.currentTime = 0;
-  if (v.muted !== !soundOn) { v._forced = true; v.muted = !soundOn; }
+  if (v.muted !== !S.sound) { v._forced = (v._forced || 0) + 1; v.muted = !S.sound; }
   v.play().catch(() => {
     if (v.muted) return;
-    v._forced = true; v.muted = true; v.play().catch(() => {});
-    const unmute = () => { if (v.isConnected && S.view === 'viewer' && v.muted && soundOn) { v._forced = true; v.muted = false; } };
+    v._forced = (v._forced || 0) + 1; v.muted = true; v.play().catch(() => {});
+    const unmute = () => { if (v.isConnected && S.view === 'viewer' && v.muted && S.sound) { v._forced = (v._forced || 0) + 1; v.muted = false; } };
     addEventListener('pointerdown', unmute, {once: true, capture: true});
     addEventListener('keydown', unmute, {once: true, capture: true});
   });
@@ -1191,7 +1192,7 @@ function layoutLive() {
 new ResizeObserver(layoutLive).observe($('#stage'));
 function playLive() {
   if (liveBox.hidden) return;
-  liveVid.currentTime = 0; liveVid.muted = !soundOn;
+  liveVid.currentTime = 0; liveVid.muted = !S.sound;
   liveBox.classList.add('playing');
   liveVid.play().catch(() => { liveVid.muted = true; liveVid.play().catch(() => {}); });   // no sound allowed yet: play muted
 }
@@ -1602,14 +1603,14 @@ $('#moreMenu').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   $('#orderLbl').textContent = SORTS[S.sort.by][0];
   $('#pairMenu').classList.toggle('on', !!S.pairLive);
-  $('#soundMenu').classList.toggle('on', soundOn);
+  $('#soundMenu').classList.toggle('on', S.sound);
 });
 $('#soundMenu').onclick = () => {
   $('#moreMenu').hidePopover();
-  soundOn = !soundOn;
-  const v = $('#stage > video'); if (v && v.muted !== !soundOn) { v._forced = true; v.muted = !soundOn; }
-  if (!liveVid.paused) liveVid.muted = !soundOn;
-  toast(soundOn ? 'Video sound on' : 'Video sound off');
+  S.sound = !S.sound; save();
+  const v = $('#stage > video'); if (v && v.muted !== !S.sound) { v._forced = (v._forced || 0) + 1; v.muted = !S.sound; }
+  if (!liveVid.paused) liveVid.muted = !S.sound;
+  toast(S.sound ? 'Video sound on' : 'Video sound off');
 };
 $('#pairMenu').onclick = () => {
   $('#moreMenu').hidePopover();
@@ -1644,8 +1645,8 @@ $('#resetMenu').onclick = async () => {
   remember();
   await idbClear().catch(() => {});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear(); motion.clear();
-  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort, keepPair = S.pairLive, keepLive = S.liveAlways;
-  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort; S.pairLive = keepPair; S.liveAlways = keepLive;
+  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort, keepPair = S.pairLive, keepLive = S.liveAlways, keepSound = S.sound;
+  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort; S.pairLive = keepPair; S.liveAlways = keepLive; S.sound = keepSound;
   $('#stage').dataset.key = '';
   save(); render();
 };
@@ -1667,7 +1668,10 @@ function openHelp() {
 }
 
 // ---------- keyboard ----------
+// Capture phase: runs before the built-in video controls. After clicking e.g. the mute button the video has
+// keyboard focus and would otherwise eat the arrows/space/hotkeys; take the focus back and stop the key there.
 document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'VIDEO') { e.stopPropagation(); e.target.blur(); }
   if (e.target.closest('input,textarea,select,[contenteditable]')) return;
   if (document.querySelector('dialog[open]')) return;
   if (!S.order.length) {   // start screen: pressing a folder key demonstrates sorting
@@ -1691,7 +1695,7 @@ document.addEventListener('keydown', e => {
     if (k === 'Home') { e.preventDefault(); return go(0, 'prev'); }
     if (k === 'End') { e.preventDefault(); return go(S.order.length - 1, 'next'); }
     if (k === ' ' && !e.target.closest('button')) {
-      const v = $('#stage video'); if (v) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+      const v = $('#stage > video'); if (v) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
       return;
     }
   }
@@ -1703,8 +1707,14 @@ document.addEventListener('keydown', e => {
   // grid: hold the key and sweep the mouse over tiles to sort them all
   paint = {key: k.toLowerCase(), fid: f.id};
   if (hoverId && (S.assign[hoverId] || null) !== f.id) assign(hoverId, f.id, {advance: false});
-});
+}, true);
 document.addEventListener('keyup', e => { if (paint && e.key.toLowerCase() === paint.key) stopPaint(); });
+// Chrome's built-in video controls (seek bar, volume, mute) keep keyboard focus after a click and then swallow
+// key presses entirely (they never reach the page), so give the focus back as soon as the click is done.
+document.addEventListener('focusin', e => {
+  const v = e.target; if (v.tagName !== 'VIDEO') return;
+  setTimeout(() => { if (document.activeElement === v) v.blur(); }, 0);   // after the click/drag has been handled
+}, true);
 // don't leave focus on mouse-clicked buttons (so Space/Enter don't re-trigger them)
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail > 0 && !b.matches('.keycap')) b.blur(); });
 
