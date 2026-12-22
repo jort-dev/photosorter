@@ -901,6 +901,9 @@ async function startArt() {
   const nap = ms => new Promise(r => { const t = setTimeout(r, ms); artWake = () => { clearTimeout(t); artWake = null; r(); }; });
   const show = ms => card.animate([{opacity: ms ? 0 : 1, transform: ms ? 'translateY(-6px)' : 'none'}, {opacity: 1, transform: 'none'}],
                                   {duration: ms, easing: 'ease-out', fill: 'forwards'}).finished.catch(() => {});
+  // a new photo clearly arrives: it slides in from the left (like the next one in a queue)
+  const enter = (delay = 0) => card.animate([{opacity: 0, transform: 'translateX(-56px) scale(.9)'}, {opacity: 1, transform: 'none'}],
+                                            {duration: 450, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both'}).finished.catch(() => {});
   // the photo that was sent flies as a copy, so the next photo can appear while it's still on its way (2+ photos on screen)
   const launch = (f, mk, dur) => {
     const r = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
@@ -909,7 +912,7 @@ async function startArt() {
     art.append(g);
     // the next photo is already underneath (like a pile): it shows straight away behind the one that's leaving
     card.getAnimations().forEach(x => x.cancel());
-    card.animate([{opacity: 0, transform: 'scale(.75)'}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 150, easing: 'cubic-bezier(.2,.8,.3,1.15)', fill: 'both'});
+    enter(350);   // the next photo slides in once the sent one has mostly cleared the spot
     const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
     setTimeout(() => mk?.classList.remove('armed', 'press'), 180);
     g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
@@ -922,8 +925,9 @@ async function startArt() {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
     if (!folds.length) { await nap(500); continue; }
     if (!artPick) {
-      if (+getComputedStyle(card).opacity < .5) await show(180);   // first photo (or after an idle wait)
-      if (!artPick) await nap(i ? 1000 : 500);   // original pace: the previous photo lands, a short beat, then the next key
+      if (+getComputedStyle(card).opacity < .5 && !card.getAnimations().length) await enter();   // first photo (or after an idle wait)
+      // 2.6 s per photo: launch → (next slides in 350–800 ms) → key down at 2150 ms → launch at 2600 ms
+      if (!artPick) await nap(i ? 2150 : 500);
       while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
       if (!live()) break;
     }
