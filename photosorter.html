@@ -239,6 +239,9 @@ body[data-view=grid] #grid{display:block}
 .menu button .ck{width:16px;height:16px;flex:none;opacity:0;color:var(--accent)}
 .menu button.on .ck{opacity:1}
 .menu button.on{color:var(--ink);font-weight:600}
+#pairMenu.on{font-weight:400;color:var(--ink-2)}
+#pairMenu .ck{width:20px;display:grid;place-items:center}
+#pairMenu .ck .i{width:16px;height:16px}
 .menu button small{margin-left:auto;color:var(--muted);font-size:12px}
 
 /* ---------- dialogs ---------- */
@@ -396,6 +399,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 <div class="menu" popover id="moreMenu">
   <button data-pick="files"><span data-icon="plus"></span>Add photos &amp; videos</button>
   <button data-pick="folder"><span data-icon="folder"></span>Add from folder</button>
+  <button id="pairMenu"><span class="ck"><span data-icon="check"></span></span>Keep Live Photo videos with photo</button>
   <button id="orderMenu" class="full"><span data-icon="sort"></span>Order<small id="orderLbl"></small></button>
   <hr>
   <button id="undoMenu" class="full"><span data-icon="undo"></span>Undo<kbd>⌫</kbd></button>
@@ -589,7 +593,7 @@ const DEFAULT_FOLDERS = [
 ];
 const freshState = () => ({
   order: [], meta: {}, assign: {}, folders: structuredClone(DEFAULT_FOLDERS),
-  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, liveAlways: false, sort: {by: 'name', dir: 1}, seq: 0,
+  index: 0, view: 'viewer', filter: 'all', history: [], root: null, videoMuted: false, liveAlways: false, pairLive: true, hidden: {}, sort: {by: 'name', dir: 1}, seq: 0,
   script: {kind: 'sort', mode: 'move', lang: isWin ? 'ps' : 'sh'},
 });
 let S = freshState();
@@ -624,6 +628,42 @@ function counts() {
   const c = Object.fromEntries(S.folders.map(f => [f.id, 0])); let sorted = 0;
   for (const id of S.order) { const f = S.assign[id]; if (f in c) { c[f]++; sorted++; } }
   return {c, sorted, unsorted: S.order.length - sorted};
+}
+
+// ---------- Live Photo pairs (IMG_1.JPG + IMG_1.MOV) ----------
+// With S.pairLive on, the .MOV is taken out of the list (S.hidden: movId -> photoId) and simply follows its photo
+// into whatever folder the photo is sorted into (see plan()).
+const LIVE_MOV = /\.mov$/i;
+function companions() {
+  const m = new Map();
+  for (const [v, ph] of Object.entries(S.hidden)) if (S.meta[v] && S.meta[ph]) (m.get(ph) || m.set(ph, []).get(ph)).push(v);
+  return m;
+}
+function pairLivePhotos() {
+  S.hidden ||= {};
+  const cur = S.order[S.index];
+  for (const [v, ph] of Object.entries(S.hidden)) if (!S.meta[v] || !S.meta[ph]) { delete S.hidden[v]; if (S.meta[v] && !S.order.includes(v)) S.order.push(v); }
+  if (S.pairLive) {
+    const photos = new Map();
+    for (const id of S.order) if (!isVideo(S.meta[id])) photos.set(stem(S.meta[id].path), id);
+    S.order = S.order.filter(id => {
+      const m = S.meta[id], ph = isVideo(m) && LIVE_MOV.test(m.name) && photos.get(stem(m.path));
+      if (!ph) return true;
+      S.hidden[id] = ph;
+      if (S.assign[id] && !S.assign[ph]) S.assign[ph] = S.assign[id];   // it was sorted on its own: the photo takes that folder
+      delete S.assign[id];
+      return false;
+    });
+  } else {
+    for (const [v, ph] of Object.entries(S.hidden)) {   // show them again, in the folder their photo is in
+      S.order.push(v);
+      if (S.assign[ph]) S.assign[v] = S.assign[ph];
+    }
+    S.hidden = {};
+  }
+  pairIndex = null;
+  const i = cur ? S.order.indexOf(cur) : -1;
+  S.index = i >= 0 ? i : Math.min(S.index, S.order.length);
 }
 
 // ---------- order (sorting the list itself; S.order is always kept in the chosen order) ----------
@@ -770,6 +810,7 @@ async function addFiles(list, root) {
     console.error(e);
     toast(e && e.name === 'QuotaExceededError' ? 'Browser storage is full' : 'Could not store some files', {ms: 4000});
   }
+  pairLivePhotos();
   if (S.sort.by === 'taken') await readDates(added);
   sortOrder();
   if (wasEnd && added.length) { const isNew = new Set(added); S.index = S.order.findIndex(id => isNew.has(id)); }
@@ -1286,7 +1327,7 @@ function stopTile(t) {
 const stem = p => p.replace(/\.[^./]+$/, '').toLowerCase();
 let pairIndex = null;
 function livePair(id) {
-  if (!pairIndex) { pairIndex = new Map(); for (const v of S.order) if (isVideo(S.meta[v])) pairIndex.set(stem(S.meta[v].path), v); }
+  if (!pairIndex) { pairIndex = new Map(); for (const v of Object.keys(S.meta)) if (isVideo(S.meta[v])) pairIndex.set(stem(S.meta[v].path), v); }
   return pairIndex.get(stem(S.meta[id].path));
 }
 const latin1 = buf => new TextDecoder('latin1').decode(buf);   // 1 char per byte, so offsets stay valid
@@ -1553,7 +1594,20 @@ $('#sortMenu').addEventListener('click', async e => {
   if (by !== S.sort.by || dir !== S.sort.dir) await setSort(by, dir);
 });
 $('#orderMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#sortMenu')._anchor = $('#moreBtn'); $('#sortMenu').showPopover(); };
-$('#moreMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') $('#orderLbl').textContent = SORTS[S.sort.by][0]; });
+$('#moreMenu').addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  $('#orderLbl').textContent = SORTS[S.sort.by][0];
+  $('#pairMenu').classList.toggle('on', !!S.pairLive);
+});
+$('#pairMenu').onclick = () => {
+  $('#moreMenu').hidePopover();
+  S.pairLive = !S.pairLive;
+  const before = Object.keys(S.hidden).length;
+  pairLivePhotos(); sortOrder();
+  const n = S.pairLive ? Object.keys(S.hidden).length : before;
+  $('#stage').dataset.key = ''; save(); render();
+  toast(S.pairLive ? `Live Photo videos follow their photo${n ? ` · ${n} hidden` : ''}` : `Live Photo videos shown separately${n ? ` · ${n}` : ''}`);
+};
 $('#undoMenu').onclick = () => { $('#moreMenu').hidePopover(); undo(); };
 $('#aboutMenu').onclick = () => { $('#moreMenu').hidePopover(); $('#aboutDlg').showModal(); };
 $('#copyBtc').onclick = async () => {
@@ -1578,8 +1632,8 @@ $('#resetMenu').onclick = async () => {
   remember();
   await idbClear().catch(() => {});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear(); motion.clear();
-  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort;
-  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort;
+  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort, keepPair = S.pairLive, keepLive = S.liveAlways;
+  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort; S.pairLive = keepPair; S.liveAlways = keepLive;
   $('#stage').dataset.key = '';
   save(); render();
 };
@@ -1644,17 +1698,20 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
 
 // ---------- export: plan ----------
 function plan() {
-  const used = new Map(), items = [];
+  const used = new Map(), items = [], comp = companions();
+  const split = n => { const dot = n.lastIndexOf('.'); return dot > 0 ? [n.slice(0, dot), n.slice(dot)] : [n, '']; };
   for (const id of S.order) {
     const f = folderOf(id); if (!f) continue;
-    const m = S.meta[id], dir = f.name;
+    const m = S.meta[id], dir = f.name, group = [id, ...(comp.get(id) || [])];   // a Live Photo's video goes along with it
     const set = used.get(dir.toLowerCase()) || new Set(); used.set(dir.toLowerCase(), set);
-    const dot = m.name.lastIndexOf('.');
-    const base = dot > 0 ? m.name.slice(0, dot) : m.name, ext = dot > 0 ? m.name.slice(dot) : '';
-    let name = m.name, n = 2;
-    while (set.has(name.toLowerCase())) name = `${base} (${n++})${ext}`;
-    set.add(name.toLowerCase());
-    items.push({id, src: m.path, dst: `${dir}/${name}`, dir, size: m.size, lm: m.lm});
+    // one base name for the whole group, free for every file in it (IMG_1 (2).JPG + IMG_1 (2).MOV)
+    const [base] = split(m.name), exts = group.map(g => split(S.meta[g].name)[1]);
+    let b = base, n = 2;
+    while (exts.some(e => set.has((b + e).toLowerCase()))) b = `${base} (${n++})`;
+    group.forEach((g, i) => {
+      const gm = S.meta[g], name = b + exts[i]; set.add(name.toLowerCase());
+      items.push({id: g, src: gm.path, dst: `${dir}/${name}`, dir, size: gm.size, lm: gm.lm});
+    });
   }
   return items;
 }
@@ -1898,7 +1955,7 @@ $('#zipBtn').onclick = async () => {
 (async function init() {
   try {
     const recs = await idbAll();
-    const known = new Set(S.order);
+    const known = new Set([...S.order, ...Object.keys(S.hidden || {})]);
     for (const r of recs) {
       blobs.set(r.id, r.blob);
       if (!S.meta[r.id]) S.meta[r.id] = r.meta;
@@ -1907,6 +1964,7 @@ $('#zipBtn').onclick = async () => {
   } catch (e) { console.error(e); }
   S.order = S.order.filter(id => blobs.has(id) && S.meta[id]);
   for (const id of Object.keys(S.meta)) if (!blobs.has(id)) { delete S.meta[id]; delete S.assign[id]; }
+  pairLivePhotos();
   S.order.forEach((id, i) => { if (S.meta[id].n == null) S.meta[id].n = S.seq + i; });   // older sessions: keep their order as "added"
   for (const id of S.order) S.seq = Math.max(S.seq, S.meta[id].n + 1);
   sortOrder();

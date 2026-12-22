@@ -39,6 +39,10 @@ Output: a PowerShell/Bash script (sort or undo, move or copy) and/or a ZIP of th
   `#liveBox` is laid over the scaled `<img>` by measuring it (`layoutLive()`, with a ResizeObserver on the stage) and holds the motion `<video>`.
   Hovering the badge plays it, looping, with sound per `S.videoMuted` and a muted fallback. Clicking toggles `S.liveAlways` (persisted), which autoplays every live photo when it's shown.
   The badge turns Apple yellow `#ffd60a` while hovered or while always-play is on. It's paused in grid view. `preloadAround()` pre-detects the next photos so the badge shows at once.
+- **Live Photo pairs** (⋯ → "Keep Live Photo videos with photo", `S.pairLive`, default on): `pairLivePhotos()` takes each `.MOV` that has a photo with the same path stem out of `S.order` into `S.hidden` (`movId → photoId`). It isn't shown, counted or sorted on its own.
+  `plan()` adds it right after its photo, into the same folder, with the same base name (`IMG_1 (2).JPG` + `IMG_1 (2).MOV`). So the scripts, the undo script and the ZIP all move it along.
+  Turning the option off puts the MOVs back into the list in their photo's folder. Turning it on again lets a separately sorted MOV give its folder to an unsorted photo.
+  It runs on boot, after `addFiles()`, and on toggle. `livePair()` searches all of `S.meta`, so hidden MOVs still drive the LIVE badge.
 - **Order:** `S.order` is always kept sorted by `S.sort = {by, dir}`, so the viewer, grid and everything else just follow `S.order`. `sortOrder()` re-sorts it in place and keeps `S.index` on the same item.
   It runs on boot, after `addFiles()` (new files slot into place), and on `setSort()`.
   The options (`SORTS`) are: name (natural, like Explorer: `Intl.Collator` numeric and case-insensitive on `meta.path`), date taken, date modified, size, type (photos before videos, then extension), and order added (`meta.n`, from the `S.seq` counter).
