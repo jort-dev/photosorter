@@ -909,7 +909,7 @@ async function startArt() {
     art.append(g);
     // the next photo is already underneath (like a pile): it shows straight away behind the one that's leaving
     card.getAnimations().forEach(x => x.cancel());
-    card.animate([{opacity: .6, transform: 'scale(.93)'}, {opacity: 1, transform: 'none'}], {duration: 120, easing: 'ease-out', fill: 'forwards'});
+    card.animate([{opacity: 0, transform: 'scale(.75)'}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 150, easing: 'cubic-bezier(.2,.8,.3,1.15)', fill: 'both'});
     const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
     setTimeout(() => mk?.classList.remove('armed', 'press'), 180);
     g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
@@ -923,7 +923,7 @@ async function startArt() {
     if (!folds.length) { await nap(500); continue; }
     if (!artPick) {
       if (+getComputedStyle(card).opacity < .5) await show(180);   // first photo (or after an idle wait)
-      if (!artPick) await nap(500);
+      if (!artPick) await nap(i ? 1000 : 500);   // original pace: the previous photo lands, a short beat, then the next key
       while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
       if (!live()) break;
     }
@@ -935,9 +935,9 @@ async function startArt() {
     document.querySelectorAll('#artKeys .press').forEach(e => e.classList.remove('armed', 'press'));
     if (mk) {
       mk.classList.add('armed', 'press'); f.classList.add('armed');
-      if (!picked) { await nap(220); if (artPick) { f.classList.remove('armed'); continue; } }
+      if (!picked) { await nap(450); if (artPick) { f.classList.remove('armed'); continue; } }
     }
-    launch(f, mk, picked ? 420 : 700);
+    launch(f, mk, picked ? 420 : 750);
   }
   card.getAnimations().forEach(x => x.cancel());
   document.querySelectorAll('.art .flying').forEach(g => g.remove());
