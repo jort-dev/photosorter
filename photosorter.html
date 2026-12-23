@@ -93,13 +93,13 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .top{display:flex;align-items:center;gap:44px}
 /* quiet keyboard: no plate; other keys are faint dots that only hint at the layout, folder keys are real keys */
 .art .kb{position:relative;padding:8px;box-sizing:content-box}
-.art .kb .mk{position:absolute;width:22px;height:22px;border-radius:5px;background:radial-gradient(circle,#e4e7e9 1.5px,transparent 2px)}
+.art .kb .mk{position:absolute;width:22px;height:22px;border-radius:5px;background:radial-gradient(circle,#dadee1 1.5px,transparent 2px)}
 .art .kb .mk.on{font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;display:grid;place-items:center;
   background:#fff;border:1px solid #d5d9dd;box-shadow:0 2px 0 #d5d9dd;color:var(--ink-2);cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s,color .12s,border-color .12s}
 .art .kb .mk.on:hover{border-color:var(--accent)}
 .art .kb .mk.press{transform:translateY(2px);box-shadow:0 0 0 transparent;background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
-.art .fold.armed .box kbd,.art .fold.hit .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
+.art .fold.armed .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold.armed .box{border-color:var(--accent)}
 .art .folders{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:720px}
 .art .fold{width:100px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);font-weight:600;border-radius:12px;padding:4px 0}
@@ -110,7 +110,7 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .fold .pen .i{width:12px;height:12px;stroke-width:2.4}
 .art .fold:hover .box{border-color:var(--accent);transform:translateY(-2px)}
 .art .fold:hover .pen{opacity:1;transform:none}
-.art .fold.hit .box{background:var(--accent-100);border-color:var(--accent);color:var(--accent)}
+/* no colour flash on the folder after a photo lands (.hit is only a marker class) */
 .art .fold.add .box{background:transparent;border:1px dashed #cfd3d7}
 .art .fold.add .box::before{display:none}
 .art .fold.add:hover .box{color:var(--accent);border-color:var(--accent)}
