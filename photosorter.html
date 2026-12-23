@@ -98,7 +98,7 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
   background:#fff;border:1px solid #d5d9dd;box-shadow:0 2px 0 #d5d9dd;color:var(--ink-2);cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s,color .12s,border-color .12s}
 .art .kb .mk.on:hover{border-color:var(--accent)}
 .art .kb .mk.press{transform:translateY(2px);box-shadow:0 0 0 transparent;background:var(--accent);border-color:var(--accent);color:#fff}
-.art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
+.art .fold .box kbd{min-width:26px;height:26px;font-size:13px;border-radius:7px;transition:background .12s,color .12s,border-color .12s}
 .art .fold.armed .box kbd{background:var(--accent);border-color:var(--accent);color:#fff}
 .art .fold.armed .box{border-color:var(--accent)}
 .art .folders{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:720px}
@@ -116,10 +116,11 @@ body.is-empty #viewer,body.is-empty #grid,body.is-empty #dock{display:none!impor
 .art .fold.add:hover .box{color:var(--accent);border-color:var(--accent)}
 
 /* ---------- viewer ---------- */
-main{position:relative;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
-#viewer{position:relative;min-height:0;display:grid;grid-template-columns:72px minmax(0,1fr) 72px;grid-template-rows:minmax(0,1fr);align-items:center}
+main{position:relative;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+main>section{grid-row:2;grid-column:1}
+#viewer{position:relative;min-height:0;display:grid;grid-template-columns:72px minmax(0,1fr) 72px;grid-template-rows:minmax(0,1fr) auto;align-items:center}
 body[data-view=grid] #viewer{display:none}
-.stage{position:relative;height:100%;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:20px 0}
+.stage{grid-row:1;grid-column:2;position:relative;height:100%;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:14px 0 10px}
 .stage>img,.stage>video{
   max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:var(--r-sm);
   box-shadow:var(--shadow);background:var(--soft);display:block;min-width:0;min-height:0;
@@ -138,18 +139,17 @@ body[data-view=grid] #viewer{display:none}
 .livebadge:hover{background:rgba(30,30,30,.55)}
 /* photos/videos switch with no animation at all: the next item is simply there */
 @keyframes enterN{from{opacity:0;transform:translateY(6px)}}
-.nav{width:48px;height:48px;margin:auto;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);opacity:0;transition:opacity .2s,background .15s}
+.nav{grid-row:1;width:48px;height:48px;margin:auto;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);opacity:0;transition:opacity .2s,background .15s}
 #viewer:hover .nav:not(:disabled){opacity:1}
 .nav:hover{background:var(--soft)}
 .nav .i{width:24px;height:24px}
-.caption{
-  position:absolute;left:50%;bottom:28px;transform:translateX(-50%);max-width:60%;display:flex;gap:10px;align-items:center;
-  padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:var(--shadow-sm);
-  font-size:12px;color:var(--ink-2);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap
+.caption{   /* filename under the photo */
+  grid-row:2;grid-column:2;justify-self:center;max-width:100%;min-width:0;display:flex;gap:10px;align-items:baseline;
+  padding:0 0 14px;font-size:12px;color:var(--ink-2);white-space:nowrap;visibility:hidden
 }
 .caption .name{overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.caption .meta{color:var(--muted)}
-#viewer:hover .caption.show{opacity:1}
+.caption .meta{color:var(--muted);font-variant-numeric:tabular-nums}
+.caption.show{visibility:visible}
 .nopreview{width:min(420px,80%);aspect-ratio:4/3;border-radius:var(--r);background:var(--soft);display:grid;place-content:center;justify-items:center;gap:10px;color:var(--muted);text-align:center;padding:20px}
 .nopreview .i{width:40px;height:40px;stroke-width:1.4}
 .nopreview b{color:var(--ink-2);font-weight:600;word-break:break-all}
@@ -166,9 +166,11 @@ body[data-view=grid] #viewer{display:none}
 .end .row{display:flex;gap:10px}
 
 /* ---------- grid ---------- */
-#grid{display:none;min-height:0;overflow:auto;padding:16px 24px 24px}
+#grid{display:none;min-height:0;overflow:auto;padding:14px 24px 24px}
 body[data-view=grid] #grid{display:block}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;position:sticky;top:-16px;padding:8px 0;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);z-index:2}
+/* filter chips + order button: one bar above both the single view and the grid */
+.filters{grid-row:1;display:flex;gap:6px;flex-wrap:wrap;padding:12px 24px 0}
+body.is-empty .filters{display:none}
 .chip{height:30px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-2);background:var(--soft);transition:background .15s,color .15s}
 .chip:hover{background:#eceef0}
 .chip.on{background:var(--ink);color:#fff}
@@ -360,6 +362,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 </header>
 
 <main>
+  <div class="filters" id="filters"></div>
   <section id="empty">
     <div class="hero">
       <div class="art">
@@ -388,7 +391,6 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
   </section>
 
   <section id="grid">
-    <div class="filters" id="filters"></div>
     <div class="tiles" id="tiles"></div>
   </section>
 </main>
@@ -901,7 +903,7 @@ function assign(id, fid, {advance = true} = {}) {
   }
   const pill = fid && document.querySelector(`.pill[data-f="${CSS.escape(fid)}"]`);
   if (S.view === 'viewer' && id === S.order[S.index]) {
-    if (advance && fid) go(S.index + 1, 'next', true);
+    if (advance && fid) go(stepIdx(S.index, 1), 'next', true);
   } else if (S.view === 'grid') {
     updateTile(id, true);
   }
@@ -926,6 +928,23 @@ function undo() {
 }
 
 let navDir = 'next';
+// the filter chips (All / Unsorted / a folder) apply to the single view too: next/previous skip other items
+function inFilter(id) { const f = S.filter; return f === 'all' || (f === 'none' ? !folderOf(id) : S.assign[id] === f); }
+function stepIdx(from, d) {
+  for (let i = from + d; i >= 0 && i < S.order.length; i += d) if (inFilter(S.order[i])) return i;
+  return d > 0 ? S.order.length : from;   // nothing further: the end card / stay put
+}
+function setFilter(k) {
+  S.filter = k;
+  const id = S.order[S.index];
+  if (S.view === 'viewer' && !id) S.index = stepIdx(-1, 1);   // on the end card: the first matching item
+  else if (S.view === 'viewer' && !inFilter(id)) {   // jump to the nearest matching item (forward first)
+    let i = stepIdx(S.index, 1);
+    if (i >= S.order.length) { const j = stepIdx(S.index, -1); if (j < S.index) i = j; }
+    S.index = i;
+  }
+  save(); render();
+}
 function go(i, dir, silent) {
   const n = Math.max(0, Math.min(S.order.length, i));
   if (n === S.index && !silent) return;
@@ -1005,10 +1024,12 @@ async function startArt() {
     card.getAnimations().forEach(x => x.cancel());
     enter(350);   // the next photo slides in once the sent one has mostly cleared the spot
     const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
-    setTimeout(() => mk?.classList.remove('armed', 'press'), 180);
+    // the mini key and the folder's key light up and go out together
+    if (mk) { clearTimeout(mk._up); mk._up = setTimeout(() => { mk.classList.remove('armed', 'press'); f.classList.remove('armed'); }, 180); }
+    else f.classList.remove('armed');
     g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
       .finished.catch(() => {}).then(() => {
-        g.remove(); f.classList.remove('armed');
+        g.remove();
         f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
       });
   };
@@ -1053,6 +1074,22 @@ function renderChrome() {
   $('#undoMenu').disabled = !S.history.length;
   $('#clearMenu').disabled = !counts().sorted;
   renderDock(c);
+  if (total) renderFilters();
+}
+
+// filter chips + order button (shared by the single view and the grid); rebuilt only when their structure changes
+function renderFilters() {
+  const {c, unsorted} = counts();
+  if (S.filter !== 'all' && S.filter !== 'none' && !folderById(S.filter)) S.filter = 'all';
+  const chips = [['all', 'All', S.order.length], ['none', 'Unsorted', unsorted], ...S.folders.map(f => [f.id, f.name, c[f.id] || 0])];
+  const el = $('#filters'), sig = JSON.stringify([chips.map(x => x[0] + x[1]), S.filter, S.sort]);
+  if (el.dataset.sig === sig) {
+    el.querySelectorAll('.chip').forEach((ch, i) => ch.querySelector('small').textContent = chips[i][2]);
+    return;
+  }
+  el.dataset.sig = sig;
+  el.innerHTML = chips.map(([k, l, n]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-filter="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('') +
+    `<button class="sortbtn" popovertarget="sortMenu" data-tip="Order · ${SORTS[S.sort.by][S.sort.dir > 0 ? 1 : 2]}">${ic('sort')}${SORTS[S.sort.by][0]}</button>`;
 }
 
 function renderDock(c) {
@@ -1078,7 +1115,7 @@ $('#dock').addEventListener('click', e => {
   const p = e.target.closest('.pill'); if (!p) return;
   if (S.view === 'viewer') { const id = S.order[S.index]; if (id) assign(id, p.dataset.f); }
   else if (hoverId) assign(hoverId, p.dataset.f);
-  else { S.filter = p.dataset.f; save(); renderGrid(); }
+  else setFilter(p.dataset.f);
 });
 $('#dock').addEventListener('contextmenu', e => { const p = e.target.closest('.pill'); if (p) { e.preventDefault(); openFolder(p.dataset.f); } });
 
@@ -1143,14 +1180,16 @@ function renderStage() {
     showLive(id && el.tagName === 'IMG' ? id : null);
     preloadAround();
   }
-  $('#prevBtn').disabled = S.index <= 0;
+  $('#prevBtn').disabled = stepIdx(S.index, -1) === S.index;
   $('#nextBtn').disabled = S.index >= S.order.length;
   const cap = $('#caption');
   cap.classList.toggle('show', !!id);
   if (id) {
     const m = S.meta[id];
     cap.querySelector('.name').textContent = m.path;
-    cap.querySelector('.meta').textContent = `${S.index + 1} / ${S.order.length} · ${fmtSize(m.size)}`;
+    let pos = S.index + 1, n = S.order.length;
+    if (S.filter !== 'all' && inFilter(id)) { const ids = S.order.filter(inFilter); pos = ids.indexOf(id) + 1; n = ids.length; }
+    cap.querySelector('.meta').textContent = `${pos} / ${n} · ${fmtSize(m.size)}`;
   }
 }
 
@@ -1230,15 +1269,15 @@ function endCard() {
     const a = e.target.closest('[data-act]')?.dataset.act;
     if (a === 'export') openExport();
     if (a === 'review') setView('grid');
-    if (a === 'continue') go(S.order.findIndex(id => !folderOf(id)), 'next');
+    if (a === 'continue') { if (S.filter !== 'all' && S.filter !== 'none') S.filter = 'all'; go(S.order.findIndex(id => !folderOf(id)), 'next', true); }
   });
   return d;
 }
 
 $('#prevBtn').innerHTML = ic('left');
 $('#nextBtn').innerHTML = ic('right');
-$('#prevBtn').onclick = () => go(S.index - 1, 'prev');
-$('#nextBtn').onclick = () => go(S.index + 1, 'next');
+$('#prevBtn').onclick = () => go(stepIdx(S.index, -1), 'prev');
+$('#nextBtn').onclick = () => go(stepIdx(S.index, 1), 'next');
 
 // ---------- grid ----------
 let hoverId = null, io;
@@ -1252,13 +1291,9 @@ function setView(v) {
 $('#viewBtn').onclick = () => setView(S.view === 'grid' ? 'viewer' : 'grid');
 
 function renderGrid() {
-  const {c, sorted, unsorted} = counts();
   pairIndex = null; leaving.clear(); hoverTile = null;
-  if (S.filter !== 'all' && S.filter !== 'none' && !folderById(S.filter)) S.filter = 'all';
-  const chips = [['all', 'All', S.order.length], ['none', 'Unsorted', unsorted], ...S.folders.map(f => [f.id, f.name, c[f.id] || 0])];
-  $('#filters').innerHTML = chips.map(([k, l, n]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-filter="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('') +
-    `<button class="sortbtn" popovertarget="sortMenu" data-tip="Order · ${SORTS[S.sort.by][S.sort.dir > 0 ? 1 : 2]}">${ic('sort')}${SORTS[S.sort.by][0]}</button>`;
-  const ids = S.order.filter(id => S.filter === 'all' || (S.filter === 'none' ? !folderOf(id) : S.assign[id] === S.filter));
+  renderFilters();
+  const ids = S.order.filter(inFilter);
   const cur = S.order[S.index];
   $('#tiles').innerHTML = ids.length ? ids.map(id => {
     const f = folderOf(id);
@@ -1285,7 +1320,7 @@ function updateTile(id, pop) {
     ch.querySelector('small').textContent = k === 'all' ? S.order.length : k === 'none' ? unsorted : (c[k] || 0);
   });
 }
-$('#filters').addEventListener('click', e => { const ch = e.target.closest('[data-filter]'); if (ch) { S.filter = ch.dataset.filter; save(); renderGrid(); } });
+$('#filters').addEventListener('click', e => { const ch = e.target.closest('[data-filter]'); if (ch) setFilter(ch.dataset.filter); });
 $('#tiles').addEventListener('click', e => {
   const t = e.target.closest('.tile'); if (!t) return;
   S.index = S.order.indexOf(t.dataset.id); navDir = 'next'; setView('viewer');
@@ -1696,10 +1731,10 @@ document.addEventListener('keydown', e => {
   }
   if (k === 'Backspace') { e.preventDefault(); return undo(); }
   if (viewer) {
-    if (k === 'ArrowRight') { e.preventDefault(); return go(S.index + 1, 'next'); }
-    if (k === 'ArrowLeft') { e.preventDefault(); return go(S.index - 1, 'prev'); }
-    if (k === 'Home') { e.preventDefault(); return go(0, 'prev'); }
-    if (k === 'End') { e.preventDefault(); return go(S.order.length - 1, 'next'); }
+    if (k === 'ArrowRight') { e.preventDefault(); return go(stepIdx(S.index, 1), 'next'); }
+    if (k === 'ArrowLeft') { e.preventDefault(); return go(stepIdx(S.index, -1), 'prev'); }
+    if (k === 'Home') { e.preventDefault(); return go(Math.min(stepIdx(-1, 1), Math.max(0, S.order.length - 1)), 'prev'); }
+    if (k === 'End') { e.preventDefault(); return go(stepIdx(S.order.length, -1), 'next'); }
     if (k === ' ' && !e.target.closest('button')) {
       const v = $('#stage > video'); if (v) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
       return;
