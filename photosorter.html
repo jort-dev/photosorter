@@ -63,7 +63,7 @@ kbd{
 /* ---------- header ---------- */
 .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px;border-bottom:1px solid transparent;transition:border-color .2s}
 body:not(.is-empty) .bar{border-color:var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:inherit;text-decoration:none;justify-self:start;border-radius:8px}
 .brand svg{width:28px;height:28px}
 .center{display:flex;align-items:center;gap:10px}
 .progress{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -170,7 +170,7 @@ body[data-view=grid] #viewer{display:none}
 body[data-view=grid] #grid{display:block}
 /* filter chips + order button: one bar above both the single view and the grid */
 .filters{grid-row:1;display:flex;gap:6px;flex-wrap:wrap;padding:12px 24px 0}
-body.is-empty .filters{display:none}
+body.is-empty .filters,body[data-view=viewer] .filters{display:none}   /* grid only */
 .chip{height:30px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-2);background:var(--soft);transition:background .15s,color .15s}
 .chip:hover{background:#eceef0}
 .chip.on{background:var(--ink);color:#fff}
@@ -235,6 +235,7 @@ body.is-empty .filters{display:none}
 .menu button{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;text-align:left;color:var(--ink-2)}
 .menu button:hover{background:var(--soft);color:var(--ink)}
 .menu button kbd{margin-left:auto}
+.menu .danger{color:#c4322b}
 .menu .danger:hover{color:#c4322b;background:#fdf1f0}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 .menu .mh{padding:6px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -295,27 +296,53 @@ dialog[open]{animation:dlg .2s var(--ease)}
 .err{color:#c4322b;font-size:12px;min-height:16px;margin-top:-8px}
 .btn-danger{color:#c4322b;background:transparent}
 .btn-danger:hover{background:#fdf1f0}
+/* destructive actions: solid red */
+.btn-red{background:#d93a32;color:#fff;box-shadow:0 1px 2px rgba(217,58,50,.4)}
+.btn-red:hover:not(:disabled){background:#bf2f28}
 
 .keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;font-size:13px;color:var(--ink-2)}
 .keys>span:nth-child(odd){display:flex;gap:4px;justify-content:flex-end}
 
-/* export sheet */
-#exportDlg{margin:0 0 0 auto;height:100vh;max-height:100vh;border-radius:16px 0 0 16px;width:520px}
-#exportDlg[open]{animation:sheet .25s var(--ease)}
-@keyframes sheet{from{transform:translateX(40px);opacity:0}}
-.sheet{height:100%;display:flex;flex-direction:column;padding:22px;gap:18px;overflow:auto}
-.sec{display:flex;flex-direction:column;gap:12px}
-.sec-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.sec-title .i{width:16px;height:16px}
-.opts{display:flex;gap:8px;flex-wrap:wrap}
+/* export dialog (centered) */
+#exportDlg{width:600px;max-height:calc(100vh - 48px)}
+.xp{display:flex;flex-direction:column;gap:16px;padding:22px;max-height:calc(100vh - 48px);overflow:auto}
+.xp-sum{font-size:13px;color:var(--muted);margin-top:-10px}
+.xcard{display:flex;gap:14px;padding:16px;border-radius:14px;border:1px solid var(--accent-100);background:var(--accent-50)}
+.xc-ic{width:40px;height:40px;flex:none;border-radius:10px;background:#fff;color:var(--accent);display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+.xc-body{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.xc-body b{font-size:14px}
+.xc-body p,.xs-body p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.5}
+.xscript{border:1px solid var(--line);border-radius:14px}
+.xscript>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;border-radius:14px}
+.xscript>summary::-webkit-details-marker{display:none}
+.xscript>summary:hover{background:var(--soft)}
+.xscript>summary>.i{color:var(--muted)}
+.xs-t{display:flex;flex-direction:column;flex:1;min-width:0}
+.xs-t b{font-size:14px}
+.xs-t small{font-size:12px;color:var(--muted)}
+.chev{display:grid;place-items:center;color:var(--muted);transition:transform .2s}
+.chev .i{width:18px;height:18px}
+.xscript[open] .chev{transform:rotate(90deg)}
+.xs-body{display:flex;flex-direction:column;gap:12px;padding:2px 16px 16px}
+.xs-opts{display:flex;gap:14px;flex-wrap:wrap}
+.xs-opt{display:flex;flex-direction:column;gap:4px}
+.xs-opt>span{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.xs-what{padding:10px 12px;border-radius:10px;background:var(--soft)}
+.xs-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--ink-2)}
+.xs-steps li{padding-left:4px}
+.xs-row{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;vertical-align:middle}
+.xs-steps li::marker{color:var(--muted);font-weight:600}
+.xs-code>summary{font-size:12px;color:var(--muted);cursor:pointer;width:max-content}
+.xs-code>summary:hover{color:var(--ink)}
+.xs-code[open]>summary{margin-bottom:8px}
 .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--soft)}
 .seg button{height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--muted);transition:background .15s,color .15s}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
 pre.code{
-  margin:0;height:240px;overflow:auto;padding:14px;border-radius:10px;background:#f7f8f9;border:1px solid var(--line);
+  margin:0;height:220px;overflow:auto;padding:14px;border-radius:10px;background:#f7f8f9;border:1px solid var(--line);
   font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink-2);user-select:text;white-space:pre;tab-size:2
 }
-.run{font:12px ui-monospace,Consolas,monospace;color:var(--muted);background:var(--soft);padding:8px 10px;border-radius:8px;user-select:text;word-break:break-all}
+.run{display:block;margin-top:6px;font:12px ui-monospace,Consolas,monospace;color:var(--ink-2);background:var(--soft);padding:8px 10px;border-radius:8px;user-select:text;word-break:break-all}
 .muted{color:var(--muted);font-size:12px}
 .row{display:flex;gap:8px;align-items:center}
 .zipbar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden;display:none}
@@ -338,16 +365,63 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- small screens / touch (phones) ---------- */
+@media (max-width:700px){
+  body{grid-template-rows:52px minmax(0,1fr) auto}
+  .bar{padding:0 8px;gap:6px;grid-template-columns:auto 1fr auto}
+  .brand{font-size:0;gap:0}               /* logo only */
+  .brand svg{width:26px;height:26px}
+  .center{justify-content:center;gap:6px;min-width:0}
+  .progress{gap:8px}
+  .progress .track{width:clamp(50px,26vw,160px)}
+  #viewer{grid-template-columns:0 minmax(0,1fr) 0}
+  .nav{display:none}                       /* swipe instead */
+  .stage{padding:8px 8px 6px}
+  .caption{padding:0 12px 8px;max-width:100vw}
+  #dock{gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom));flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+  #dock::-webkit-scrollbar{display:none}
+  .pill-wrap:first-child{margin-left:auto}
+  .add-folder{margin-right:auto;flex:none;width:44px;height:44px}
+  .pill{height:44px;min-width:0;padding:0 10px;gap:8px}
+  .pill .nm{max-width:110px}
+  .pill-edit{display:none}                 /* long-press a pill to edit it */
+  .filters{padding:10px 12px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .filters .chip{flex:none}
+  #grid{padding:10px 12px 16px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+  #empty{padding:16px;place-items:start center;overflow:auto}
+  .hero h1{margin-top:22px;font-size:23px}
+  .hero .row{flex-direction:column;width:100%}
+  .hero .row .btn{justify-content:center}
+  .art{min-width:0;width:100%;padding:24px 12px 18px;gap:30px}
+  .art .kb{display:none}                   /* no keyboard on a phone */
+  .art .folders{gap:8px}
+  .art .fold{width:84px}
+  .art .fold .box{width:72px;height:54px}
+  .dlg,.about{width:auto}
+  dialog{max-width:calc(100vw - 20px)}
+  .xp{padding:16px;max-height:calc(100dvh - 24px)}
+  #exportDlg{max-height:calc(100dvh - 24px)}
+  .xcard{flex-direction:column}
+  #toast{bottom:84px;max-width:calc(100vw - 24px)}
+  [data-tip]:hover::after{display:none}    /* tooltips stick after a tap */
+}
+.touch-only{display:none}
+@media (hover:none){
+  .touch-only{display:inline}.kb-only{display:none}
+  .nav{opacity:0!important}
+  .art .fold .pen{opacity:1;transform:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body class="is-empty" data-view="viewer">
 
 <header class="bar">
-  <div class="brand">
+  <a class="brand" id="brand" href="#" aria-label="Photosorter: back to sorting">
     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" fill="#32a852" fill-rule="evenodd"><path d="M383 1010C309 1033 259 1006 238 939L83 424C65 362 96 307 158 289L574 168C643 148 696 184 713 253L668 243C585 225 518 272 500 351L374 929Q365 976 383 1010Z M279 409L323 341A35 35 0 0 1 381 379L337 447L405 491A35 35 0 0 1 367 549L299 505L255 573A35 35 0 0 1 197 535L241 467L173 423A35 35 0 0 1 211 365L279 409Z"/><path d="M663 276 1091 370Q1191 392 1169 492L1052 1037Q1029 1142 925 1127L494 1064Q386 1048 409 940L536 360Q559 253 663 276Z M745 521 809 592 963 451A36 36 0 0 1 1011 503L831 669A36 36 0 0 1 780 667L691 569A36 36 0 0 1 745 521Z M457 949 620 749Q650 716 680 749L797 898 864 826Q896 794 925 827L1018 950C1044 985 1018 1047 967 1042L477 997C447 994 440 970 457 949Z"/></svg>
     Photosorter
-  </div>
+  </a>
   <div class="center">
     <button class="icon-btn" id="viewBtn" data-tip="Grid"></button>
     <div class="progress" data-tip="Sorted">
@@ -370,7 +444,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
         <div class="folders" id="artFolders"></div>
       </div>
       <h1>Sort photos into folders</h1>
-      <p>Press a folder's key and the photo goes there. Everything stays on your computer.</p>
+      <p><span class="kb-only">Press a folder's key</span><span class="touch-only">Tap a folder</span> and the photo goes there. Everything stays on your computer.</p>
       <div class="row">
         <button class="btn btn-primary" data-pick="files"><span data-icon="image"></span>Choose photos</button>
         <button class="btn btn-ghost" data-pick="folder"><span data-icon="folder"></span>Choose folder</button>
@@ -410,7 +484,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
   <button id="pairMenu" class="opt"><span class="ck"><span data-icon="check"></span></span>Keep Live Photo videos with photo</button>
   <button id="soundMenu" class="opt"><span class="ck"><span data-icon="check"></span></span>Play video sound</button>
   <hr class="full">
-  <button id="clearMenu" class="full"><span data-icon="x"></span>Clear sorting</button>
+  <button id="clearMenu" class="danger full"><span data-icon="x"></span>Clear sorting</button>
   <button id="resetMenu" class="danger full"><span data-icon="trash"></span>Start over</button>
 </div>
 
@@ -430,7 +504,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     </div>
     <div class="err" id="folderErr"></div>
     <div class="dlg-foot">
-      <button type="button" class="btn btn-sm btn-danger grow" id="folderDelete">Delete</button>
+      <button type="button" class="btn btn-sm btn-danger grow" id="folderDelete"><span data-icon="trash"></span>Delete</button>
       <button type="button" class="btn btn-sm btn-ghost" value="cancel" id="folderCancel">Cancel</button>
       <button type="submit" class="btn btn-sm btn-primary">Save</button>
     </div>
@@ -443,7 +517,7 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
     <h3 id="confirmTitle"></h3>
     <div class="muted" id="confirmText" style="font-size:13px"></div>
     <div class="dlg-foot">
-      <button class="btn btn-sm btn-ghost" value="no">Cancel</button>
+      <button class="btn btn-sm btn-ghost" value="no" id="confirmNo">Cancel</button>
       <button class="btn btn-sm btn-primary" value="yes" id="confirmYes">OK</button>
     </div>
   </form>
@@ -474,35 +548,43 @@ hr.div{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 
 <!-- export -->
 <dialog id="exportDlg">
-  <div class="sheet">
+  <div class="xp">
     <div class="dlg-head"><h3>Export</h3><button class="icon-btn" data-close aria-label="Close"></button></div>
+    <div class="xp-sum" id="xpSum"></div>
 
-    <div class="sec">
-      <div class="sec-title"><span data-icon="terminal"></span>Script</div>
-      <div class="opts">
-        <div class="seg" data-opt="kind"><button data-v="sort">Sort</button><button data-v="undo">Undo</button></div>
-        <div class="seg" data-opt="mode"><button data-v="move">Move</button><button data-v="copy">Copy</button></div>
-        <div class="seg" data-opt="lang"><button data-v="ps" data-tip="PowerShell script (.ps1)">Windows</button><button data-v="sh" data-tip="Bash script (.sh)">Mac / Linux</button></div>
+    <!-- 1. ZIP: the simple way -->
+    <div class="xcard">
+      <div class="xc-ic"><span data-icon="archive"></span></div>
+      <div class="xc-body">
+        <b>Download your sorted photos</b>
+        <p>One ZIP file with a folder for each category, holding a copy of every photo and video you sorted. Your originals stay where they are.</p>
+        <div class="row">
+          <button class="btn btn-sm btn-primary" id="zipBtn"><span data-icon="download"></span>Download ZIP</button>
+          <span class="muted" id="zipNote"></span>
+        </div>
+        <div class="zipbar" id="zipBar"><div></div></div>
       </div>
-      <pre class="code" id="scriptOut"></pre>
-      <div class="row">
-        <button class="btn btn-sm btn-primary" id="copyScript"><span data-icon="copy"></span>Copy</button>
-        <button class="btn btn-sm btn-ghost" id="dlScript"><span data-icon="download"></span>Download</button>
-        <span class="muted" id="scriptNote" style="margin-left:auto"></span>
-      </div>
-      <div class="run" id="runHint"></div>
     </div>
 
-    <hr class="div">
-
-    <div class="sec">
-      <div class="sec-title"><span data-icon="archive"></span>ZIP</div>
-      <div class="row">
-        <button class="btn btn-sm btn-primary" id="zipBtn"><span data-icon="download"></span>Download ZIP</button>
-        <span class="muted" id="zipNote"></span>
+    <!-- 2. script: sorts the originals in place (collapsed by default, remembered) -->
+    <details class="xscript" id="scriptSec">
+      <summary><span data-icon="terminal"></span><span class="xs-t"><b>Or sort the original files with a script</b><small>Faster, and needs no extra disk space</small></span><span class="chev"><span data-icon="right"></span></span></summary>
+      <div class="xs-body">
+        <p class="xs-why">A small script that files the original photos into folders right where they are. Nothing is copied into a ZIP and extracted again, so it's much faster for big collections and takes no extra space. It never overwrites a file, and you can read exactly what it does first.<br>Changed your mind afterwards? Choose <b>Undo</b> below and run that script: everything goes back to how it was.</p>
+        <div class="xs-opts">
+          <div class="xs-opt"><span>Action</span><div class="seg" data-opt="kind"><button data-v="sort">Sort</button><button data-v="undo" data-tip="Puts everything back as it was">Undo</button></div></div>
+          <div class="xs-opt"><span>Files</span><div class="seg" data-opt="mode"><button data-v="move">Move</button><button data-v="copy">Copy</button></div></div>
+          <div class="xs-opt"><span>Computer</span><div class="seg" data-opt="lang"><button data-v="ps" data-tip="PowerShell script (.ps1)">Windows</button><button data-v="sh" data-tip="Bash script (.sh)">Mac / Linux</button></div></div>
+        </div>
+        <p class="xs-what" id="scriptWhat"></p>
+        <ol class="xs-steps">
+          <li><span class="xs-row"><button class="btn btn-sm btn-primary" id="dlScript"><span data-icon="download"></span>Download script</button><button class="btn btn-sm btn-ghost" id="copyScript"><span data-icon="copy"></span>Copy</button><span class="muted" id="scriptNote"></span></span></li>
+          <li id="stepPut"></li>
+          <li>Run it there: <code class="run" id="runHint"></code></li>
+        </ol>
+        <details class="xs-code"><summary>Show script</summary><pre class="code" id="scriptOut"></pre></details>
       </div>
-      <div class="zipbar" id="zipBar"><div></div></div>
-    </div>
+    </details>
   </div>
 </dialog>
 
@@ -612,7 +694,7 @@ const sigOf = m => `${m.name}|${m.size}|${m.lm}`;
 const loadMem = () => { try { return JSON.parse(localStorage.getItem(MEM) || '{}'); } catch { return {}; } };
 function remember() {
   const mem = loadMem();
-  for (const id of S.order) { const f = folderOf(id); if (f) mem[sigOf(S.meta[id])] = f.name; }
+  for (const id of S.order) { const fs = foldersOf(id); if (fs.length) mem[sigOf(S.meta[id])] = fs.length > 1 ? fs.map(f => f.name) : fs[0].name; }
   try { localStorage.setItem(MEM, JSON.stringify(mem)); } catch (e) { console.warn(e); }
 }
 const blobs = new Map();   // id -> Blob (from IndexedDB)
@@ -628,11 +710,17 @@ function save() {
 addEventListener('pagehide', () => { clearTimeout(saveT); try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} });
 
 const folderById = id => S.folders.find(f => f.id === id);
-const folderOf = id => folderById(S.assign[id]);
+// S.assign[id]: a folder id, or an array of folder ids when the item goes to several folders (a shared hotkey)
+const fidsOf = id => { const a = S.assign[id]; return a == null ? [] : [].concat(a).filter(folderById); };
+const foldersOf = id => fidsOf(id).map(folderById);
+const folderOf = id => foldersOf(id)[0];
+const packT = a => { a = [].concat(a ?? []).filter(folderById); return !a.length ? null : a.length === 1 ? a[0] : a; };
+const sameT = (a, b) => [].concat(a ?? []).join('|') === [].concat(b ?? []).join('|');
+const targetOf = f => f.key ? S.folders.filter(x => x.key === f.key).map(x => x.id) : [f.id];   // all folders of that hotkey
 const url = id => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blobs.get(id))); return urls.get(id); };
 function counts() {
   const c = Object.fromEntries(S.folders.map(f => [f.id, 0])); let sorted = 0;
-  for (const id of S.order) { const f = S.assign[id]; if (f in c) { c[f]++; sorted++; } }
+  for (const id of S.order) { const fs = fidsOf(id); for (const f of fs) c[f]++; if (fs.length) sorted++; }
   return {c, sorted, unsorted: S.order.length - sorted};
 }
 
@@ -833,12 +921,22 @@ async function offerRestore(ids) {
   const hits = ids.filter(id => !S.assign[id] && mem[sigOf(S.meta[id])]);
   if (!hits.length) return;
   const n = hits.length;
-  if (!await confirmBox('Restore previous sorting?', `${n} of these file${n > 1 ? 's were' : ' was'} sorted before.`, 'Restore')) return;
+  const ok = await confirmBox('Restore previous sorting?', `${n} of these file${n > 1 ? 's were' : ' was'} sorted before.`, 'Restore', {no: 'Delete', noDanger: true});
+  if (!ok) {   // Delete: forget that old sorting, so it isn't offered again
+    if ($('#confirmDlg').returnValue === 'no') {
+      const m = loadMem(); for (const id of hits) delete m[sigOf(S.meta[id])];
+      try { localStorage.setItem(MEM, JSON.stringify(m)); } catch {}
+      toast('Previous sorting deleted');
+    }
+    return;
+  }
   for (const id of hits) {
-    const name = mem[sigOf(S.meta[id])];
-    let f = S.folders.find(x => x.name.toLowerCase() === name.toLowerCase());
-    if (!f) { f = {id: uid(), name, key: freeKey(name, null)}; S.folders.push(f); }
-    S.assign[id] = f.id;
+    const t = [].concat(mem[sigOf(S.meta[id])]).map(name => {
+      let f = S.folders.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!f) { f = {id: uid(), name, key: freeKey(name, null)}; S.folders.push(f); }
+      return f.id;
+    });
+    S.assign[id] = packT(t);
   }
   const next = S.order.findIndex(id => !folderOf(id));
   S.index = next < 0 ? S.order.length : next;
@@ -895,19 +993,20 @@ addEventListener('drop', async e => {
 });
 
 // ---------- sorting ----------
-function assign(id, fid, {advance = true} = {}) {
-  const prev = S.assign[id] || null;
-  if (prev !== fid) {
+// target: a folder id, an array of folder ids (all folders of one hotkey) or null (unsort)
+function assign(id, target, {advance = true} = {}) {
+  const prev = S.assign[id] ?? null, t = packT(target), fid = t;
+  if (!sameT(prev, t)) {
     S.history.push({id, prev});
-    if (fid) S.assign[id] = fid; else delete S.assign[id];
+    if (t) S.assign[id] = t; else delete S.assign[id];
   }
-  const pill = fid && document.querySelector(`.pill[data-f="${CSS.escape(fid)}"]`);
+  const pills = [].concat(t ?? []).map(x => document.querySelector(`.pill[data-f="${CSS.escape(x)}"]`)).filter(Boolean);
   if (S.view === 'viewer' && id === S.order[S.index]) {
     if (advance && fid) go(stepIdx(S.index, 1), 'next', true);
   } else if (S.view === 'grid') {
     updateTile(id, true);
   }
-  if (pill) { pill.classList.remove('pulse'); void pill.offsetWidth; pill.classList.add('pulse'); }
+  for (const pill of pills) { pill.classList.remove('pulse'); void pill.offsetWidth; pill.classList.add('pulse'); }
   save(); renderChrome();
   if (S.view === 'viewer') renderStage();
 }
@@ -916,10 +1015,10 @@ function undo() {
   const h = S.history.pop();
   if (!h) { toast('Nothing to undo'); return; }
   if (h.all) {   // "Clear sorting" undone in one step
-    for (const [id, f] of Object.entries(h.all)) if (folderById(f) && S.meta[id]) S.assign[id] = f;
+    for (const [id, f] of Object.entries(h.all)) { const t = packT(f); if (t && S.meta[id]) S.assign[id] = t; }
     $('#stage').dataset.key = ''; save(); render(); toast('Sorting restored'); return;
   }
-  if (h.prev && folderById(h.prev)) S.assign[h.id] = h.prev; else delete S.assign[h.id];
+  const pt = packT(h.prev); if (pt) S.assign[h.id] = pt; else delete S.assign[h.id];
   const i = S.order.indexOf(h.id);
   if (i >= 0 && S.view === 'viewer') S.index = i;
   save(); render();
@@ -929,7 +1028,7 @@ function undo() {
 
 let navDir = 'next';
 // the filter chips (All / Unsorted / a folder) apply to the single view too: next/previous skip other items
-function inFilter(id) { const f = S.filter; return f === 'all' || (f === 'none' ? !folderOf(id) : S.assign[id] === f); }
+function inFilter(id) { const f = S.filter; return f === 'all' || (f === 'none' ? !folderOf(id) : fidsOf(id).includes(f)); }
 function stepIdx(from, d) {
   for (let i = from + d; i >= 0 && i < S.order.length; i += d) if (inFilter(S.order[i])) return i;
   return d > 0 ? S.order.length : from;   // nothing further: the end card / stay put
@@ -967,7 +1066,7 @@ function render() {
 // start screen: your folders, editable (click) — the photo card keeps dropping into them one by one
 function renderStart() {
   $('#artFolders').innerHTML = S.folders.map(f =>
-    `<button class="fold" data-edit="${esc(f.id)}" aria-label="Edit folder ${esc(f.name)}"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}<span class="pen">${ic('pencil')}</span></div><span class="nm">${esc(f.name)}</span></button>`).join('') +
+    `<button class="fold" data-edit="${esc(f.id)}" data-k="${esc(f.key || '')}" aria-label="Edit folder ${esc(f.name)}"><div class="box">${f.key ? `<kbd>${esc(f.key)}</kbd>` : ''}<span class="pen">${ic('pencil')}</span></div><span class="nm">${esc(f.name)}</span></button>`).join('') +
     `<button class="fold add" data-tip="New folder" aria-label="New folder"><div class="box">${ic('plus')}</div><span class="nm">&nbsp;</span></button>`;
   renderMiniKeyboard();
   startArt();
@@ -978,7 +1077,8 @@ $('#artFolders').addEventListener('click', e => {
 // mini keyboard: every key at its real (QWERTY) spot; only the folder hotkeys are drawn as real keys
 const KB_ROWS = [['`1234567890-=', 0], ['qwertyuiop[]', .5], ["asdfghjkl;'", .75], ['zxcvbnm,./', 1.25]];
 function renderMiniKeyboard() {
-  const U = 25, bound = new Map(S.folders.filter(f => f.key).map(f => [f.key, f]));
+  const U = 25, bound = new Map();   // key -> its folders (several folders can share a key)
+  for (const f of S.folders) if (f.key) (bound.get(f.key) || bound.set(f.key, []).get(f.key)).push(f);
   const pos = new Map(); KB_ROWS.forEach(([keys, off], r) => [...keys].forEach((k, c) => pos.set(k, [r, c + off])));
   const extra = [...bound.keys()].filter(k => !pos.has(k));            // keys not on the map go after the bottom row
   extra.forEach((k, i) => pos.set(k, [3, 11.25 + i]));
@@ -988,7 +1088,7 @@ function renderMiniKeyboard() {
   for (const [k, [r, c]] of pos) {
     if (r < top) continue;
     const f = bound.get(k), x = c * U, y = (r - top) * U; w = Math.max(w, x + 22);
-    html += f ? `<span class="mk on" data-k="${esc(k)}" data-f="${esc(f.id)}" style="left:${x + 8}px;top:${y + 8}px" data-tip="${esc(f.name)}">${esc(k)}</span>`
+    html += f ? `<span class="mk on" data-k="${esc(k)}" data-f="${esc(f[0].id)}" style="left:${x + 8}px;top:${y + 8}px" data-tip="${esc(f.map(x => x.name).join(' + '))}">${esc(k)}</span>`
               : `<span class="mk" style="left:${x + 8}px;top:${y + 8}px"></span>`;
   }
   const kb = $('#artKeys');
@@ -1015,26 +1115,30 @@ async function startArt() {
   const enter = (delay = 0) => card.animate([{opacity: 0, transform: 'translateX(-56px) scale(.9)'}, {opacity: 1, transform: 'none'}],
                                             {duration: 450, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both'}).finished.catch(() => {});
   // the photo that was sent flies as a copy, so the next photo can appear while it's still on its way (2+ photos on screen)
-  const launch = (f, mk, dur) => {
-    const r = card.getBoundingClientRect(), b = f.querySelector('.box').getBoundingClientRect();
-    const g = card.cloneNode(true); g.removeAttribute('id'); g.classList.add('flying');
-    Object.assign(g.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, opacity: 1, zIndex: 5});   // above the next photo
-    art.append(g);
+  // one copy of the photo flies to every folder of the pressed key (folders can share a hotkey)
+  const launch = (group, mk, dur) => {
+    const r = card.getBoundingClientRect();
+    const flights = group.map(f => {
+      const b = f.querySelector('.box').getBoundingClientRect();
+      const g = card.cloneNode(true); g.removeAttribute('id'); g.classList.add('flying');
+      Object.assign(g.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, opacity: 1, zIndex: 5});   // above the next photo
+      art.append(g);
+      return {g, dx: b.left + b.width / 2 - (r.left + r.width / 2), dy: b.top + b.height / 2 - (r.top + r.height / 2)};
+    });
     // the next photo is already underneath (like a pile): it shows straight away behind the one that's leaving
     card.getAnimations().forEach(x => x.cancel());
     enter(350);   // the next photo slides in once the sent one has mostly cleared the spot
-    const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
-    // the mini key and the folder's key light up and go out together
-    if (mk) { clearTimeout(mk._up); mk._up = setTimeout(() => { mk.classList.remove('armed', 'press'); f.classList.remove('armed'); }, 180); }
-    else f.classList.remove('armed');
-    g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
-      .finished.catch(() => {}).then(() => {
-        g.remove();
-        f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 550);
-      });
+    // the mini key and the folders' keys light up and go out together
+    const off = () => { mk?.classList.remove('armed', 'press'); group.forEach(f => f.classList.remove('armed')); };
+    if (mk) { clearTimeout(mk._up); mk._up = setTimeout(off, 180); } else off();
+    for (const {g, dx, dy} of flights)
+      g.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.35)`}], {duration: dur, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'})
+        .finished.catch(() => {}).then(() => g.remove());
   };
   for (let i = 0; live(); i++) {
     const folds = [...document.querySelectorAll('#artFolders .fold:not(.add)')];
+    // one round per hotkey: folders that share a key get the photo together
+    const firsts = folds.filter((x, j) => !x.dataset.k || folds.findIndex(y => y.dataset.k === x.dataset.k) === j);
     if (!folds.length) { await nap(500); continue; }
     if (!artPick) {
       if (+getComputedStyle(card).opacity < .5 && !card.getAnimations().length) await enter();   // first photo (or after an idle wait)
@@ -1043,17 +1147,19 @@ async function startArt() {
       while (!artAuto && !artPick && live()) await nap(1e9);   // idle: wait for a folder key
       if (!live()) break;
     }
-    const picked = !!artPick, f = picked && artPick.isConnected ? artPick : folds[i % folds.length]; artPick = null;
+    const picked = !!artPick, f = picked && artPick.isConnected ? artPick : firsts[i % firsts.length]; artPick = null;
     if (!f.isConnected) continue;
-    if (picked) await show(0);   // a keypress: the photo is there at once and goes straight to the folder
-    // the folder's key goes fully down on the mini keyboard (the key itself stays put), the folder's key lights up, the photo flies in
-    const mk = document.querySelector(`#artKeys .mk[data-f="${CSS.escape(f.dataset.edit)}"]`);
+    const now = [...document.querySelectorAll('#artFolders .fold:not(.add)')];   // fresh: the folders may have been re-rendered while waiting
+    const group = f.dataset.k ? now.filter(y => y.dataset.k === f.dataset.k) : [f];
+    if (picked) await show(0);   // a keypress: the photo is there at once and goes straight to the folder(s)
+    // the key goes fully down on the mini keyboard (the key itself stays put), the folders' keys light up, the photo flies in
+    const mk = f.dataset.k ? document.querySelector(`#artKeys .mk[data-k="${CSS.escape(f.dataset.k)}"]`) : null;
     document.querySelectorAll('#artKeys .press').forEach(e => e.classList.remove('armed', 'press'));
     if (mk) {
-      mk.classList.add('armed', 'press'); f.classList.add('armed');
-      if (!picked) { await nap(450); if (artPick) { f.classList.remove('armed'); continue; } }
+      mk.classList.add('armed', 'press'); group.forEach(x => x.classList.add('armed'));
+      if (!picked) { await nap(450); if (artPick) { group.forEach(x => x.classList.remove('armed')); continue; } }
     }
-    launch(f, mk, picked ? 420 : 750);
+    launch(group, mk, picked ? 420 : 750);
   }
   card.getAnimations().forEach(x => x.cancel());
   document.querySelectorAll('.art .flying').forEach(g => g.remove());
@@ -1093,11 +1199,11 @@ function renderFilters() {
 }
 
 function renderDock(c) {
-  const cur = S.view === 'viewer' ? S.assign[S.order[S.index]] : null;
+  const cur = new Set(S.view === 'viewer' && S.order[S.index] ? fidsOf(S.order[S.index]) : []);
   const dock = $('#dock');
   const html = S.folders.map(f => `
     <div class="pill-wrap">
-      <button class="pill${f.id === cur ? ' on' : ''}" data-f="${esc(f.id)}"><kbd>${esc(f.key || '·')}</kbd><span class="nm">${esc(f.name)}</span><span class="ct">${c[f.id] || 0}</span></button>
+      <button class="pill${cur.has(f.id) ? ' on' : ''}" data-f="${esc(f.id)}"><kbd>${esc(f.key || '·')}</kbd><span class="nm">${esc(f.name)}</span><span class="ct">${c[f.id] || 0}</span></button>
       <button class="pill-edit" data-edit="${esc(f.id)}" aria-label="Edit folder">${ic('pencil')}</button>
     </div>`).join('') +
     `<button class="add-folder tip-up" data-tip="New folder" id="addFolder">${ic('plus')}</button>`;
@@ -1105,7 +1211,7 @@ function renderDock(c) {
   const sig = S.folders.map(f => f.id + f.name + f.key).join('|');
   if (dock.dataset.sig !== sig) { dock.innerHTML = html; dock.dataset.sig = sig; }
   else dock.querySelectorAll('.pill').forEach(p => {
-    p.classList.toggle('on', p.dataset.f === cur);
+    p.classList.toggle('on', cur.has(p.dataset.f));
     p.querySelector('.ct').textContent = c[p.dataset.f] || 0;
   });
 }
@@ -1113,8 +1219,9 @@ $('#dock').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) return openFolder(ed.dataset.edit);
   if (e.target.closest('#addFolder')) return openFolder(null);
   const p = e.target.closest('.pill'); if (!p) return;
-  if (S.view === 'viewer') { const id = S.order[S.index]; if (id) assign(id, p.dataset.f); }
-  else if (hoverId) assign(hoverId, p.dataset.f);
+  const t = targetOf(folderById(p.dataset.f));   // like pressing its hotkey: every folder of that key
+  if (S.view === 'viewer') { const id = S.order[S.index]; if (id) assign(id, t); }
+  else if (hoverId) assign(hoverId, t);
   else setFilter(p.dataset.f);
 });
 $('#dock').addEventListener('contextmenu', e => { const p = e.target.closest('.pill'); if (p) { e.preventDefault(); openFolder(p.dataset.f); } });
@@ -1274,6 +1381,17 @@ function endCard() {
   return d;
 }
 
+// touch: swipe left / right on the photo for next / previous
+{
+  let sx = 0, sy = 0, st = 0;
+  const v = $('#viewer');
+  v.addEventListener('touchstart', e => { if (e.touches.length !== 1) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, {passive: true});
+  v.addEventListener('touchend', e => {
+    if (!st || e.target.closest('video,button')) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; st = 0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(stepIdx(S.index, dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
+  }, {passive: true});
+}
 $('#prevBtn').innerHTML = ic('left');
 $('#nextBtn').innerHTML = ic('right');
 $('#prevBtn').onclick = () => go(stepIdx(S.index, -1), 'prev');
@@ -1289,6 +1407,13 @@ function setView(v) {
   if (v === 'grid') requestAnimationFrame(() => document.querySelector('.tile.cur')?.scrollIntoView({block: 'center'}));
 }
 $('#viewBtn').onclick = () => setView(S.view === 'grid' ? 'viewer' : 'grid');
+// the logo: back to the plain single view with every photo (filter "All")
+$('#brand').onclick = e => {
+  e.preventDefault();
+  if (!S.order.length) return;
+  S.filter = 'all'; save();
+  if (S.view !== 'viewer') setView('viewer'); else render();
+};
 
 function renderGrid() {
   pairIndex = null; leaving.clear(); hoverTile = null;
@@ -1298,7 +1423,7 @@ function renderGrid() {
   $('#tiles').innerHTML = ids.length ? ids.map(id => {
     const f = folderOf(id);
     return `<button class="tile${f ? ' sorted' : ''}${id === cur ? ' cur' : ''}" data-id="${id}" title="${esc(S.meta[id].path)}">
-      <span class="tb">${f ? esc(f.name) : ''}</span>${isVideo(S.meta[id]) ? `<span class="vid">${ic('play')}</span>` : ''}</button>`;
+      <span class="tb">${f ? esc(foldersOf(id).map(x => x.name).join(' + ')) : ''}</span>${isVideo(S.meta[id]) ? `<span class="vid">${ic('play')}</span>` : ''}</button>`;
   }).join('') : `<div class="grid-empty">Nothing here</div>`;
   io?.disconnect();
   io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillTile(e.target); } }), {rootMargin: '400px'});
@@ -1307,12 +1432,12 @@ function renderGrid() {
 function updateTile(id, pop) {
   const t = document.querySelector(`.tile[data-id="${id}"]`); if (!t) return;
   const f = folderOf(id);
-  const keep = S.filter === 'all' || (S.filter === 'none' ? !f : S.assign[id] === S.filter);
+  const keep = inFilter(id);
   t.classList.toggle('leaving', !keep);
   // while "painting" (key held), keep the layout still so tiles don't shift under the cursor
   if (!keep) { leaving.add(id); if (!paint) flushLeaving(); } else leaving.delete(id);
   t.classList.toggle('sorted', !!f);
-  t.querySelector('.tb').textContent = f ? f.name : '';
+  t.querySelector('.tb').textContent = foldersOf(id).map(x => x.name).join(' + ');
   if (pop) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
   const {c, unsorted} = counts();
   document.querySelectorAll('.chip').forEach(ch => {
@@ -1344,7 +1469,7 @@ $('#tiles').addEventListener('mouseover', e => {
   hoverTile = t; hoverId = t?.dataset.id || null;
   if (!t) return;
   playTile(t);
-  if (paint && (S.assign[hoverId] || null) !== paint.fid) assign(hoverId, paint.fid, {advance: false});
+  if (paint && !sameT(S.assign[hoverId], paint.t)) assign(hoverId, paint.t, {advance: false});
 });
 $('#tiles').addEventListener('mouseleave', () => { if (hoverTile) stopTile(hoverTile); hoverTile = null; hoverId = null; });
 addEventListener('blur', stopPaint);
@@ -1533,7 +1658,10 @@ function showKey(pop) {
   const k = $('#folderKey');
   k.querySelector('.kv').textContent = keyVal ? keyVal.toUpperCase() : '–';
   k.classList.toggle('listen', listening);
-  $('#keyHint').textContent = listening ? 'Press any key…' : '';
+  const shared = keyVal && S.folders.filter(f => f.id !== editing && f.key === keyVal).map(f => f.name);
+  $('#keyHint').textContent = listening ? 'Press any key…' : shared?.length ? `Also goes to ${shared.join(', ')}` : '';
+  $('#keyHint').dataset.tip = shared?.length && !listening ? 'Folders that share a key all get the photo' : '';
+  if (!$('#keyHint').dataset.tip) delete $('#keyHint').dataset.tip;
   $('#keyHint').classList.toggle('on', listening);
   if (pop) { k.classList.remove('got'); void k.offsetWidth; k.classList.add('got'); }
 }
@@ -1579,8 +1707,6 @@ $('#folderForm').addEventListener('submit', e => {
   const err = m => { e.preventDefault(); $('#folderErr').textContent = m; };
   if (!name) return err('Name required');
   if (S.folders.some(f => f.id !== editing && f.name.toLowerCase() === name.toLowerCase())) return err('Name already used');
-  const clash = key && S.folders.find(f => f.id !== editing && f.key === key);
-  if (clash) return err(`Key ${key.toUpperCase()} is used by “${clash.name}”`);
   if (editing) Object.assign(folderById(editing), {name, key});
   else S.folders.push({id: uid(), name, key});
   save(); render();
@@ -1589,10 +1715,10 @@ $('#folderDelete').onclick = async () => {
   const f = folderById(editing); if (!f) return;
   const n = counts().c[f.id] || 0;
   $('#folderDlg').close();
-  if (n && !await confirmBox(`Delete “${f.name}”?`, `${n} item${n > 1 ? 's' : ''} will become unsorted.`, 'Delete')) return;
+  if (n && !await confirmBox(`Delete “${f.name}”?`, `${n} item${n > 1 ? 's' : ''} will become unsorted.`, 'Delete', {danger: true})) return;
   S.folders = S.folders.filter(x => x.id !== f.id);
-  for (const id in S.assign) if (S.assign[id] === f.id) delete S.assign[id];
-  S.history = S.history.filter(h => h.prev !== f.id);
+  for (const id in S.assign) { const t = packT([].concat(S.assign[id]).filter(x => x !== f.id)); if (t) S.assign[id] = t; else delete S.assign[id]; }
+  S.history = S.history.filter(h => ![].concat(h.prev ?? []).includes(f.id));
   save(); render();
 };
 
@@ -1613,9 +1739,12 @@ document.querySelectorAll('dialog').forEach(d => {
   });
 });
 
-function confirmBox(title, text, ok = 'OK') {
+// danger: the OK button is red (destructive). no / noDanger: label (and red style) of the other button.
+function confirmBox(title, text, ok = 'OK', {danger = false, no = 'Cancel', noDanger = false} = {}) {
   const d = $('#confirmDlg');
   $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmYes').textContent = ok;
+  $('#confirmYes').className = `btn btn-sm ${danger ? 'btn-red' : 'btn-primary'}`;
+  $('#confirmNo').textContent = no; $('#confirmNo').className = `btn btn-sm ${noDanger ? 'btn-red' : 'btn-ghost'}`;
   d.returnValue = ''; d.showModal();
   return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'yes'), {once: true}));
 }
@@ -1673,7 +1802,7 @@ $('#clearMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
   const {sorted} = counts();
   if (!sorted) { toast('Nothing sorted yet'); return; }
-  if (!await confirmBox('Clear sorting?', `${sorted} item${sorted > 1 ? 's go' : ' goes'} back to unsorted. Photos and folders stay. You can undo this.`, 'Clear')) return;
+  if (!await confirmBox('Clear sorting?', `${sorted} item${sorted > 1 ? 's go' : ' goes'} back to unsorted. Photos and folders stay. You can undo this.`, 'Clear', {danger: true})) return;
   S.history.push({all: {...S.assign}});
   S.assign = {}; S.index = 0;
   $('#stage').dataset.key = '';
@@ -1682,19 +1811,19 @@ $('#clearMenu').onclick = async () => {
 };
 $('#resetMenu').onclick = async () => {
   $('#moreMenu').hidePopover();
-  if (!await confirmBox('Start over?', 'Removes all photos and sorting from this browser. Your original files are not touched.', 'Start over')) return;
+  if (!await confirmBox('Start over?', 'Removes all photos and sorting from this browser. Your original files are not touched.', 'Start over', {danger: true})) return;
   remember();
   await idbClear().catch(() => {});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); blobs.clear(); thumbs.clear(); pre.clear(); motion.clear();
-  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort, keepPair = S.pairLive, keepLive = S.liveAlways, keepSound = S.sound;
-  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort; S.pairLive = keepPair; S.liveAlways = keepLive; S.sound = keepSound;
+  const keepFolders = S.folders, keepScript = S.script, keepSort = S.sort, keepPair = S.pairLive, keepLive = S.liveAlways, keepSound = S.sound, keepOpen = S.scriptOpen;
+  S = freshState(); S.folders = keepFolders; S.script = keepScript; S.sort = keepSort; S.pairLive = keepPair; S.liveAlways = keepLive; S.sound = keepSound; S.scriptOpen = keepOpen;
   $('#stage').dataset.key = '';
   save(); render();
 };
 
 function openHelp() {
   const rows = [
-    ...S.folders.filter(f => f.key).map(f => [[f.key], `→ ${esc(f.name)}`]),
+    ...[...new Set(S.folders.filter(f => f.key).map(f => f.key))].map(k => [[k], `→ ${S.folders.filter(f => f.key === k).map(f => esc(f.name)).join(' + ')}`]),
     [['←', '→'], 'Previous / next'],
     [['⌫'], 'Undo'],
     [['Del'], 'Unsort'],
@@ -1744,10 +1873,11 @@ document.addEventListener('keydown', e => {
   if (!f) return;
   e.preventDefault();
   if (e.repeat) return;
-  if (viewer) { const id = S.order[S.index]; if (id) assign(id, f.id, {advance: !!f.id}); return; }
+  const t = f.id ? targetOf(f) : null;   // a shared hotkey sends the item to all of its folders
+  if (viewer) { const id = S.order[S.index]; if (id) assign(id, t, {advance: !!t}); return; }
   // grid: hold the key and sweep the mouse over tiles to sort them all
-  paint = {key: k.toLowerCase(), fid: f.id};
-  if (hoverId && (S.assign[hoverId] || null) !== f.id) assign(hoverId, f.id, {advance: false});
+  paint = {key: k.toLowerCase(), t};
+  if (hoverId && !sameT(S.assign[hoverId], t)) assign(hoverId, t, {advance: false});
 }, true);
 document.addEventListener('keyup', e => { if (paint && e.key.toLowerCase() === paint.key) stopPaint(); });
 // Chrome's built-in video controls (seek bar, volume, mute) keep keyboard focus after a click and then swallow
@@ -1764,7 +1894,10 @@ function plan() {
   const used = new Map(), items = [], comp = companions();
   const split = n => { const dot = n.lastIndexOf('.'); return dot > 0 ? [n.slice(0, dot), n.slice(dot)] : [n, '']; };
   for (const id of S.order) {
-    const f = folderOf(id); if (!f) continue;
+   const fs = foldersOf(id);
+   // several folders: in "move" mode the file is copied to all but the last folder and moved into the last (last: true)
+   fs.forEach((f, fi) => {
+    const last = fi === fs.length - 1;
     const m = S.meta[id], dir = f.name, group = [id, ...(comp.get(id) || [])];   // a Live Photo's video goes along with it
     const set = used.get(dir.toLowerCase()) || new Set(); used.set(dir.toLowerCase(), set);
     // one base name for the whole group, free for every file in it (IMG_1 (2).JPG + IMG_1 (2).MOV)
@@ -1773,8 +1906,9 @@ function plan() {
     while (exts.some(e => set.has((b + e).toLowerCase()))) b = `${base} (${n++})`;
     group.forEach((g, i) => {
       const gm = S.meta[g], name = b + exts[i]; set.add(name.toLowerCase());
-      items.push({id: g, src: gm.path, dst: `${dir}/${name}`, dir, size: gm.size, lm: gm.lm});
+      items.push({id: g, src: gm.path, dst: `${dir}/${name}`, dir, size: gm.size, lm: gm.lm, last});
     });
+   });
   }
   return items;
 }
@@ -1784,14 +1918,18 @@ const psq = s => "'" + s.replace(/['\u2018\u2019\u201A\u201B]/g, c => c + c) + "
 const shq = s => "'" + s.replace(/'/g, "'\\''") + "'";
 const today = () => new Date().toISOString().slice(0, 10);
 
+// Each item is "c" (copy) or "m" (move). Copy mode: everything is a copy. Move mode: an item in several folders is
+// copied to all but its last folder and moved into the last one (copies come first, while the original still exists).
+// Undo: copies are deleted, moved files go back to where they were; then the empty folders are removed.
 function buildScript({kind, mode, lang}) {
-  const items = plan().filter(it => it.src !== it.dst);
-  const dirs = [...new Set(items.map(it => it.dir))];
   const copy = mode === 'copy', undo = kind === 'undo';
-  const verb = undo ? (copy ? 'removed' : 'moved back') : (copy ? 'copied' : 'moved');
+  const items = plan().filter(it => it.src !== it.dst).map(it => ({...it, op: copy || !it.last ? 'c' : 'm'}));
+  const dirs = [...new Set(items.map(it => it.dir))];
+  const extra = items.some(it => it.op === 'c');
+  const verb = undo ? 'undone' : (copy ? 'copied' : extra ? 'sorted' : 'moved');
   const where = S.root ? `the folder "${S.root}"` : 'the folder you added the photos from';
-  const what = undo ? (copy ? 'Removes the sorted copies' : 'Moves the files back to where they were')
-                    : (copy ? 'Copies the files into folders' : 'Moves the files into folders');
+  const what = undo ? (copy ? 'Removes the sorted copies' : `Moves the files back to where they were${extra ? ' and removes the extra copies' : ''}`)
+                    : (copy ? 'Copies the files into folders' : `Moves the files into folders${extra ? ' (files in several folders are copied to the others)' : ''}`);
   const summary = S.folders.map(f => `${f.name}: ${items.filter(i => i.dir === f.name).length}`).join(', ');
   if (lang === 'ps') {
     const W = p => p.replace(/\//g, '\\');
@@ -1805,24 +1943,24 @@ function buildScript({kind, mode, lang}) {
       `Write-Host "Photosorter: ${items.length} files will be ${verb} in $root"`,
       `Read-Host 'Press Enter to continue (Ctrl+C to cancel)' | Out-Null`,
       `$items = @(`,
-      ...items.map(it => `  ,@(${psq(W(it.src))}, ${psq(W(it.dst))})`),
+      ...items.map(it => `  ,@(${psq(W(it.src))}, ${psq(W(it.dst))}, '${it.op}')`),
       `)`,
       `$ok = 0; $skip = 0`,
       `foreach ($it in $items) {`,
       `  $src = Join-Path $root $it[0]; $dst = Join-Path $root $it[1]`,
     ];
-    if (undo && copy) L.push(
+    if (undo) L.push(
       `  if (-not [IO.File]::Exists($dst)) { Write-Warning "Not found: $($it[1])"; $skip++; continue }`,
-      `  [IO.File]::Delete($dst); $ok++`);
-    else {
-      const [a, b] = undo ? ['$dst', '$src'] : ['$src', '$dst'];
-      const [an, bn] = undo ? ['$($it[1])', '$($it[0])'] : ['$($it[0])', '$($it[1])'];
-      L.push(
-        `  if (-not [IO.File]::Exists(${a})) { Write-Warning "Not found: ${an}"; $skip++; continue }`,
-        `  if ([IO.File]::Exists(${b})) { Write-Warning "Already exists: ${bn}"; $skip++; continue }`,
-        `  [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName(${b}))`,
-        `  [IO.File]::${copy ? 'Copy' : 'Move'}(${a}, ${b}); $ok++`);
-    }
+      `  if ($it[2] -eq 'c') { [IO.File]::Delete($dst); $ok++; continue }   # a copy: remove it`,
+      `  if ([IO.File]::Exists($src)) { Write-Warning "Already exists: $($it[0])"; $skip++; continue }`,
+      `  [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($src))`,
+      `  [IO.File]::Move($dst, $src); $ok++`);
+    else L.push(
+      `  if (-not [IO.File]::Exists($src)) { Write-Warning "Not found: $($it[0])"; $skip++; continue }`,
+      `  if ([IO.File]::Exists($dst)) { Write-Warning "Already exists: $($it[1])"; $skip++; continue }`,
+      `  [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dst))`,
+      `  if ($it[2] -eq 'm') { [IO.File]::Move($src, $dst) } else { [IO.File]::Copy($src, $dst) }`,
+      `  $ok++`);
     L.push(`}`);
     if (undo) L.push(
       `foreach ($d in @(${dirs.map(d => psq(d)).join(', ')})) {`,
@@ -1832,7 +1970,7 @@ function buildScript({kind, mode, lang}) {
     L.push(`Write-Host "Photosorter: $ok ${verb}, $skip skipped." -ForegroundColor Green`);
     return L.join('\r\n') + '\r\n';
   }
-  // bash
+  // bash: one line per file, "c" = copy, "m" = move (undo: "c" = remove the copy, "m" = move back)
   const L = [
     `#!/usr/bin/env bash`,
     `# Photosorter — ${kind} script (${mode})`,
@@ -1844,42 +1982,53 @@ function buildScript({kind, mode, lang}) {
     `read -r -p 'Press Enter to continue (Ctrl+C to cancel) ' _`,
     `ok=0; skip=0`,
   ];
-  if (undo && copy) L.push(
-    `f() {`,
+  if (undo) L.push(
+    `c() {`,
     `  if [ ! -f "$2" ]; then echo "Not found: $2" >&2; skip=$((skip+1)); return; fi`,
     `  rm -f -- "$2" && ok=$((ok+1))`,
+    `}`,
+    `m() {`,
+    `  if [ ! -f "$2" ]; then echo "Not found: $2" >&2; skip=$((skip+1)); return; fi`,
+    `  if [ -e "$1" ]; then echo "Already exists: $1" >&2; skip=$((skip+1)); return; fi`,
+    `  mkdir -p -- "$(dirname -- "$1")" && mv -- "$2" "$1" && ok=$((ok+1))`,
     `}`);
-  else {
-    const [a, b] = undo ? ['$2', '$1'] : ['$1', '$2'];
-    L.push(
-      `f() {`,
-      `  if [ ! -f "${a}" ]; then echo "Not found: ${a}" >&2; skip=$((skip+1)); return; fi`,
-      `  if [ -e "${b}" ]; then echo "Already exists: ${b}" >&2; skip=$((skip+1)); return; fi`,
-      `  mkdir -p -- "$(dirname -- "${b}")" && ${copy ? 'cp -p' : 'mv'} -- "${a}" "${b}" && ok=$((ok+1))`,
-      `}`);
-  }
-  L.push(...items.map(it => `f ${shq(it.src)} ${shq(it.dst)}`));
+  else for (const [fn, cmd] of [['c', 'cp -p'], ['m', 'mv']]) L.push(
+    `${fn}() {`,
+    `  if [ ! -f "$1" ]; then echo "Not found: $1" >&2; skip=$((skip+1)); return; fi`,
+    `  if [ -e "$2" ]; then echo "Already exists: $2" >&2; skip=$((skip+1)); return; fi`,
+    `  mkdir -p -- "$(dirname -- "$2")" && ${cmd} -- "$1" "$2" && ok=$((ok+1))`,
+    `}`);
+  L.push(...items.map(it => `${it.op} ${shq(it.src)} ${shq(it.dst)}`));
   if (undo) L.push(...dirs.map(d => `rmdir -- ${shq(d)} 2>/dev/null || true`));
   L.push(`echo "Photosorter: $ok ${verb}, $skip skipped."`);
   return L.join('\n') + '\n';
 }
 
+const SCRIPT_WHAT = {
+  'sort move': 'Moves every sorted file into its folder. A file in more than one folder is copied to the others and moved into the last one.',
+  'sort copy': 'Copies every sorted file into its folder(s). The originals stay where they are.',
+  'undo move': 'Undo: puts every file back where it was, deletes the extra copies and removes the empty folders. Changed your mind after running the Sort script? Run this one.',
+  'undo copy': 'Undo: deletes the copies the Sort script made and removes the empty folders. The originals are not touched.',
+};
 function renderExport() {
   const o = S.script;
   document.querySelectorAll('#exportDlg .seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === o[s.dataset.opt])));
-  const items = plan();
+  $('#scriptSec').open = !!S.scriptOpen;
+  const items = plan(), {sorted, unsorted} = counts(), nf = new Set(items.map(i => i.dir)).size;
+  $('#xpSum').textContent = sorted ? `${sorted} sorted into ${nf} folder${nf === 1 ? '' : 's'}${unsorted ? ` · ${unsorted} not sorted yet (left out)` : ''}` : 'Nothing sorted yet';
   $('#scriptOut').textContent = buildScript(o);
-  const {unsorted} = counts();
-  $('#scriptNote').textContent = `${items.length} file${items.length === 1 ? '' : 's'}${unsorted ? ` · ${unsorted} unsorted skipped` : ''}`;
-  const where = S.root ? `in “${S.root}”` : 'in the source folder';
-  $('#runHint').textContent = o.lang === 'ps'
-    ? `Windows · run ${where}:  powershell -ExecutionPolicy Bypass -File .\\photosorter-${o.kind}.ps1`
-    : `Mac / Linux · run ${where}:  bash photosorter-${o.kind}.sh`;
+  $('#scriptWhat').textContent = SCRIPT_WHAT[o.kind + ' ' + o.mode];
+  $('#scriptNote').textContent = `${items.length} file${items.length === 1 ? '' : 's'}`;
+  const file = `photosorter-${o.kind}.${o.lang === 'ps' ? 'ps1' : 'sh'}`;
+  $('#stepPut').innerHTML = `Put <b>${file}</b> in ${S.root ? `the folder <b>${esc(S.root)}</b>` : 'the folder you added the photos from'}.`;
+  $('#runHint').textContent = o.lang === 'ps' ? `powershell -ExecutionPolicy Bypass -File .\\${file}` : `bash ${file}`;
+  $('#runHint').dataset.tip = o.lang === 'ps' ? 'Windows: in the folder, type "powershell" in the address bar of Explorer, then paste this' : 'Mac / Linux: open a terminal in the folder, then paste this';
   const size = items.reduce((a, i) => a + i.size, 0);
-  $('#zipNote').textContent = items.length ? `${items.length} files · ${fmtSize(size)}` : 'Nothing sorted yet';
+  if (!zipping) $('#zipNote').textContent = items.length ? `${items.length} files · ${fmtSize(size)}` : '';
   $('#zipBtn').disabled = !items.length || zipping;
   $('#copyScript').disabled = $('#dlScript').disabled = !items.length;
 }
+$('#scriptSec').addEventListener('toggle', () => { if (!!S.scriptOpen !== $('#scriptSec').open) { S.scriptOpen = $('#scriptSec').open; save(); } });
 function openExport() { renderExport(); $('#exportDlg').showModal(); }
 $('#exportBtn').onclick = openExport;
 document.querySelectorAll('#exportDlg .seg').forEach(s => s.addEventListener('click', e => {
